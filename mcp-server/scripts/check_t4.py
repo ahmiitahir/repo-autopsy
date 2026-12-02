@@ -2,9 +2,11 @@
 Usage: python scripts/check_t4.py <repo folder> <answer.md>
 Save Claude's full answer to a text file first. Prints path accuracy, the real import-cycle count, and phrases to review by hand."""
 import argparse
+import sys
 import re
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))  # run from a checkout without installing
 from repo_autopsy_mcp import cycles
 from repo_autopsy_mcp.common import walk
 

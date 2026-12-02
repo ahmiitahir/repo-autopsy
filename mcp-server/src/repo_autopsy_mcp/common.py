@@ -2,6 +2,7 @@
 import os
 import re
 import shutil
+import stat
 import subprocess
 from pathlib import Path
 
@@ -39,6 +40,7 @@ class Skips:
 
     def __init__(self):
         self.large = []
+        self.special = []
         self.over_limit = 0
 
     def notes(self):
@@ -47,6 +49,10 @@ class Skips:
             n = len(self.large)
             names = ", ".join(self.large[:5]) + (f" and {n - 5} more" if n > 5 else "")
             out.append(f"{n} file{'s' if n != 1 else ''} over {MAX_FILE_BYTES // 1_000_000} MB not scanned: {names}")
+        if self.special:
+            n = len(self.special)
+            names = ", ".join(self.special[:5]) + (f" and {n - 5} more" if n > 5 else "")
+            out.append(f"{n} special file{'s' if n != 1 else ''} (named pipe, socket or device) not read: {names}")
         if self.over_limit:
             out.append(f"{self.over_limit} files not scanned: the {MAX_FILES}-file limit was reached; run the check on a subfolder to cover the rest")
         return out
@@ -58,6 +64,12 @@ def _clean_path_text(path):
     if len(s) >= 2 and s[0] == s[-1] and s[0] in "\"'":
         s = s[1:-1].strip()
     return s
+
+
+def _shown(path, limit=100):
+    """The path as typed, cut to limit characters, for use in an error message."""
+    s = str(path)
+    return s if len(s) <= limit else s[:limit] + "..."
 
 
 def _absolute_path_text(path):
@@ -72,7 +84,7 @@ def _absolute_path_text(path):
         raise ValueError(f"path looks like a URL ({m.group(1)}://); pass a folder path on this machine")
     s = os.path.expanduser(s)
     if not os.path.isabs(s):
-        raise ValueError(f"path must be absolute, got '{path}'; pass the full folder path, for example /home/me/project or C:\\Users\\me\\project")
+        raise ValueError(f"path must be absolute, got '{_shown(path)}'; pass the full folder path, for example /home/me/project or C:\\Users\\me\\project")
     return s
 
 
@@ -91,16 +103,40 @@ def resolve_project(path):
     The allow-list is checked before the folder is looked at, so a path outside it never reveals whether it exists."""
     p = Path(_absolute_path_text(path)).resolve()
     _check_allowed(p)
-    if p.is_file():
-        raise ValueError(f"path is a file, not a folder: {path}; pass the project folder")
-    if not p.is_dir():
-        raise ValueError(f"folder does not exist: {path}")
+    try:
+        is_file, is_dir = p.is_file(), p.is_dir()
+    except OSError as e:
+        raise ValueError(f"path cannot be read ({e.strerror or type(e).__name__}): {_shown(path)}") from e
+    if is_file:
+        raise ValueError(f"path is a file, not a folder: {_shown(path)}; pass the project folder")
+    if not is_dir:
+        raise ValueError(f"folder does not exist: {_shown(path)}")
     return p
 
 
+def _scannable(p, root, exts, size_limit, skips):
+    """The relative posix path when the entry should be scanned, else None (recording in skips why a file was left out)."""
+    if p.is_symlink() or (exts and p.suffix.lower() not in exts):
+        return None
+    try:
+        st = p.stat()
+    except OSError:
+        return None
+    rel = p.relative_to(root).as_posix()
+    if not stat.S_ISREG(st.st_mode):  # a named pipe would block forever when opened
+        if skips is not None:
+            skips.special.append(rel)
+        return None
+    if st.st_size > size_limit:
+        if skips is not None:
+            skips.large.append(rel)
+        return None
+    return rel
+
+
 def walk(root, exts=None, skips=None, max_bytes=None):
-    """Yield (Path, relative posix path), skipping excluded directories, large files and symlinks.
-    Pass a Skips object to learn which files were left out because of size or because MAX_FILES was reached.
+    """Yield (Path, relative posix path), skipping excluded directories, large files, symlinks and special files (named pipes, sockets).
+    Pass a Skips object to learn which files were left out because of size, type or because MAX_FILES was reached.
     max_bytes replaces MAX_FILE_BYTES for this walk (lock files can be bigger than source files)."""
     root = Path(root)
     size_limit = MAX_FILE_BYTES if max_bytes is None else max_bytes
@@ -109,18 +145,8 @@ def walk(root, exts=None, skips=None, max_bytes=None):
         dn[:] = [d for d in dn if d not in EXCLUDE_DIRS]
         for f in fn:
             p = Path(dp) / f
-            if p.is_symlink():
-                continue
-            if exts and p.suffix.lower() not in exts:
-                continue
-            try:
-                size = p.stat().st_size
-            except OSError:
-                continue
-            rel = p.relative_to(root).as_posix()
-            if size > size_limit:
-                if skips is not None:
-                    skips.large.append(rel)
+            rel = _scannable(p, root, exts, size_limit, skips)
+            if rel is None:
                 continue
             n += 1
             if n > MAX_FILES:
@@ -134,6 +160,8 @@ def walk(root, exts=None, skips=None, max_bytes=None):
 def read(p):
     """File text as UTF-8; a byte-order mark is dropped (Windows editors add one) and bad bytes are ignored."""
     try:
+        if not stat.S_ISREG(os.stat(p).st_mode):
+            return ""
         return Path(p).read_text(encoding="utf-8-sig", errors="ignore")
     except OSError:
         return ""

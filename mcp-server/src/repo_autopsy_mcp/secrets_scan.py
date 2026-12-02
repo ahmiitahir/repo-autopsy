@@ -3,7 +3,7 @@ import json
 import re
 from pathlib import Path
 
-from .common import Skips, is_test, read, run_tool, walk, which
+from .common import Skips, is_test, read, run_tool, tool_failure_note, walk, which
 
 PATTERNS = [
     ("aws-access-key-id", re.compile(r"\b(AKIA|ASIA)[0-9A-Z]{16}\b"), "high"),
@@ -12,8 +12,17 @@ PATTERNS = [
     ("stripe-live-key", re.compile(r"\b[sr]k_live_[A-Za-z0-9]{16,}\b"), "high"),
     ("google-api-key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"), "high"),
     ("private-key-block", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY"), "high"),
-    ("generic-assignment", re.compile(r"""(?i)\b(?:api[_-]?key|secret|token|passwd|password)\b\s*[:=]\s*["']([A-Za-z0-9_\-/+=]{16,})["']"""), "medium"),
+    ("generic-assignment", re.compile(r"""(?i)\b(?:api[_-]?key|secret|token|passwd|password)\b\s*[:=]\s*["']([^\s"'\\]{16,})["']"""), "medium"),
 ]
+PLAIN_VALUE = re.compile(r"[A-Za-z0-9_\-/+=]{16,}")  # the original value alphabet
+SYMBOL_VALUE = re.compile(r"[!@#$%^&*]")  # a value outside that alphabet counts only if it holds a symbol, a letter and a digit
+NOT_A_PASSWORD = re.compile(r"^\$|^%.*%$|\(\?|\[[^\]]*\]|process\.env|^[A-Za-z]+(?:-[A-Za-z0-9]+){2,}!*$")  # variable reference, regex, kebab-case phrase
+TEMPLATE = re.compile(r"\{\{|\$\{|\$\(|%\(|%s|\{\w*\}")
+def _symbol_secret(val):
+    """True for a value outside the plain alphabet that looks like a real password: symbol, letter and digit, not a reference or a pattern."""
+    return bool(SYMBOL_VALUE.search(val) and re.search(r"[A-Za-z]", val) and re.search(r"\d", val) and not NOT_A_PASSWORD.search(val))
+
+
 PLACEHOLDER = re.compile(r"(?i)example|your[_-]|xxx|changeme|dummy|placeholder|sample|test|<.*>|\*{3,}|0{8,}|1234")
 SKIP_NAMES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Pipfile.lock"}
 
@@ -127,7 +136,8 @@ def _text_findings(rel, text):
             if not m:
                 continue
             val = m.group(1) if m.groups() else m.group(0)
-            if rule == "generic-assignment" and PLACEHOLDER.search(val):
+            if rule == "generic-assignment" and (PLACEHOLDER.search(val) or TEMPLATE.search(val)
+                                                 or not (PLAIN_VALUE.fullmatch(val) or _symbol_secret(val))):
                 continue
             out.append({"rule": rule, "severity": sev, "file": rel, "line": i, "masked": mask(val),
                         "confidence": "medium" if sev == "high" else "low"})
@@ -164,10 +174,25 @@ def _history_findings(root, use_gitleaks, notes):
         notes.append("git history not scanned: gitleaks not installed (optional)")
         return None
     rc, o = run_tool(["gitleaks", "detect", "--no-banner", "-r", "-", "-f", "json", "--redact"], root, 300)
+    if rc is None:
+        notes.append(tool_failure_note("gitleaks", o, 300) + "; git history was not scanned")
+        return None
+    if rc not in (0, 1):  # 0 = no leaks, 1 = leaks found; anything else is a failure, not a clean history
+        notes.append(f"gitleaks failed (exit code {rc}); git history was not scanned")
+        return None
     try:
-        return [{"rule": x.get("RuleID"), "file": x.get("File"), "line": x.get("StartLine"), "commit": (x.get("Commit") or "")[:8]} for x in json.loads(o or "[]")]
-    except ValueError:
-        notes.append("gitleaks output could not be parsed")
+        if o.strip():
+            data = json.loads(o)
+        elif rc == 0:
+            data = []  # gitleaks prints nothing when it finds nothing
+        else:
+            raise ValueError("no output although leaks were reported")
+        if not isinstance(data, list):
+            raise ValueError("unexpected output shape")
+        return [{"rule": x.get("RuleID"), "file": x.get("File"), "line": x.get("StartLine"), "commit": (x.get("Commit") or "")[:8]}
+                for x in data if isinstance(x, dict)]
+    except (ValueError, AttributeError):
+        notes.append(f"gitleaks output could not be parsed (exit code {rc}); git history was not scanned")
         return None
 
 

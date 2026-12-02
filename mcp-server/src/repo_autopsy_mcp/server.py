@@ -4,12 +4,13 @@ import contextlib
 from typing import Any
 
 from . import claims, complexity, cycles, deps, report, secrets_scan, security
+from . import __version__
 from .common import resolve_project
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-mcp = MCPServer("repo-autopsy", instructions="Read-only code checks for Python, TypeScript and JavaScript projects. Pass an absolute project folder path.")
+mcp = MCPServer("repo-autopsy", version=__version__, instructions="Read-only code checks for Python, TypeScript and JavaScript projects. Pass an absolute project folder path.")
 
 
 @contextlib.contextmanager

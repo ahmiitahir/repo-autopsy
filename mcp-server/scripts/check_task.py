@@ -2,8 +2,10 @@
 Usage: python scripts/check_task.py <task 1|2|3|5> <folder>
 Needs repo_autopsy_mcp on the path (pip install -e . or PYTHONPATH=src). Prints PASS/FAIL/MANUAL per criterion."""
 import argparse
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))  # run from a checkout without installing
 from repo_autopsy_mcp import complexity, security
 from repo_autopsy_mcp.common import is_test, walk
 

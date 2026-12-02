@@ -251,13 +251,18 @@ class _PyScan(ast.NodeVisitor):
         return False
 
 
-def scan_python(rel, text):
+def scan_python(rel, text, notes=None):
+    """Findings for one Python file. A file nested too deeply for the parser or the visitor is skipped, with a note when notes is given."""
     try:
         tree = ast.parse(text)
-    except (SyntaxError, ValueError, RecursionError):
+        v = _PyScan(rel, tree)
+        v.visit(tree)
+    except (SyntaxError, ValueError):
         return []
-    v = _PyScan(rel, tree)
-    v.visit(tree)
+    except RecursionError:
+        if notes is not None:
+            notes.append(f"could not analyse {rel}: nested too deeply")
+        return []
     return sorted(v.out, key=lambda f: f["line"])
 
 
@@ -330,8 +335,8 @@ def external(root, notes, use_external=True, offline=None, include_tests=False):
                     rel = rel_to_root(r["filename"], root)
                     if _keep(rel, include_tests):
                         res.append(F("bandit:" + r["test_id"], "bandit", "tool", r["issue_severity"].lower(), rel, r["line_number"], r["issue_text"], "See Bandit docs for " + r["test_id"]))
-            except (ValueError, TypeError, KeyError):
-                notes.append("bandit ran but its output could not be parsed")
+            except (ValueError, TypeError, KeyError, AttributeError):
+                notes.append(f"bandit ran but its output could not be parsed (exit code {rc})")
     else:
         notes.append("bandit not installed (optional)")
     if which("semgrep"):
@@ -348,8 +353,8 @@ def external(root, notes, use_external=True, offline=None, include_tests=False):
                         rel = rel_to_root(r["path"], root)
                         if _keep(rel, include_tests):
                             res.append(F("semgrep:" + r["check_id"].split(".")[-1], "semgrep", "tool", r["extra"]["severity"].lower(), rel, r["start"]["line"], r["extra"]["message"][:200], "See rule documentation"))
-                except (ValueError, TypeError, KeyError):
-                    notes.append("semgrep ran but its output could not be parsed")
+                except (ValueError, TypeError, KeyError, AttributeError):
+                    notes.append(f"semgrep ran but its output could not be parsed (exit code {rc})")
     else:
         notes.append("semgrep not installed (optional)")
     return res
@@ -364,7 +369,7 @@ def scan(root, use_external=True, include_tests=False, limit=200, offline=None):
         text = read(p)
         lang = LANG_EXT[p.suffix.lower()]
         if lang == "python":
-            findings += scan_python(rel, text)
+            findings += scan_python(rel, text, notes)
             if p.name == "settings.py" or "/settings/" in "/" + rel:
                 findings += scan_django_settings(rel, text)
         else:
