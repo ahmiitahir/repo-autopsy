@@ -1,0 +1,16 @@
+# local backups and scratch
+_backup_*/
+*.zip
+.carbon/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.venv/
+
+# smoke test output (contains local paths)
+smoke_results.json

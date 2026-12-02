@@ -1,0 +1,29 @@
+[project]
+name = "repo-autopsy-mcp"
+version = "0.2.0"
+description = "Read-only MCP server that checks Python, TypeScript and JavaScript projects for complexity, import cycles, security patterns, secrets, dependencies and unsupported architecture claims."
+requires-python = ">=3.10"
+dependencies = ["mcp>=2.3"]
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
+authors = [{name = "Muhammad Ahmad Tahir"}]
+keywords = ["mcp", "claude", "code-quality", "static-analysis", "llm"]
+
+[project.optional-dependencies]
+js = ["lizard"]
+tools = ["lizard", "bandit"]
+dev = ["pytest"]
+
+[project.scripts]
+repo-autopsy-mcp = "repo_autopsy_mcp.server:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
