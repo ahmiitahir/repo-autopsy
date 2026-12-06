@@ -12,6 +12,16 @@ STD = "standard practice"
 LEAD = "uncorrected lead"
 HOLM = "Holm-significant"
 
+HTTP_VERBS = {"get", "post", "put", "patch", "delete", "head", "options", "request", "stream", "open", "urlopen"}
+HTTP_MODULES = {"requests", "httpx", "urllib.request"}
+HTTP_CLIENTS = {"requests.Session", "requests.session", "httpx.Client", "httpx.AsyncClient", "aiohttp.ClientSession", "urllib.request.build_opener"}
+# Words that show the file already checks where a fetched URL points (an address check or an allow-list). A file that has one is not flagged.
+URL_GUARD = re.compile(r"(?i)ipaddress|is_private|is_global|is_loopback|is_link_local|isprivate|ssrf|allow_?list|white_?list|allowed_?(?:hosts|domains|urls)|ipaddr|"
+                       r"safe_?url|validate_?url|is_?safe_?url|private_?ip|blocked_?(?:hosts|ips|networks)|dns\.lookup|getaddrinfo")
+REQUEST_NAMES = {"request", "flask_request"}  # "req" is often a urllib Request object, so it does not count
+SSRF_FIX = ("Allow only http and https, resolve the host and refuse private, loopback, link-local and reserved addresses, "
+            "do not follow redirects without checking each hop, and set a timeout and a size limit")
+
 
 def F(rule, rid, tier, sev, rel, line, msg, fix):
     return {"rule": rule, "rule_id": rid, "evidence": tier, "severity": sev, "file": rel, "line": line, "message": msg, "fix": fix}
@@ -100,6 +110,7 @@ class _PyScan(ast.NodeVisitor):
         self.func_names, self.targets = [], []
         self.sa_text, self.sa_mods = set(), {"sqlalchemy"}
         self.aliases = _import_aliases(tree)
+        self.guarded, self.http_clients, self._client_kind = False, set(), {}
         for n in ast.walk(tree):
             if isinstance(n, ast.ImportFrom) and n.module and n.module.split(".")[0] == "sqlalchemy":
                 self.sa_text |= {a.asname or a.name for a in n.names if a.name == "text"}
@@ -143,6 +154,19 @@ class _PyScan(ast.NodeVisitor):
         self.targets.pop()
         if len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
             self.scopes[-1][node.targets[0].id] = (node.lineno, _is_str_built(node.value), node.value)
+            if isinstance(node.value, ast.Call) and self._canon(_name(node.value.func)) in HTTP_CLIENTS:
+                self.http_clients.add(node.targets[0].id)
+                self._client_kind[node.targets[0].id] = "urllib" if "urllib" in self._canon(_name(node.value.func)) else "http"
+
+    def visit_With(self, node):
+        for item in node.items:
+            if isinstance(item.optional_vars, ast.Name) and isinstance(item.context_expr, ast.Call):
+                self.scopes[-1][item.optional_vars.id] = (node.lineno, False, item.context_expr)
+                if self._canon(_name(item.context_expr.func)) in HTTP_CLIENTS:
+                    self.http_clients.add(item.optional_vars.id)
+        self.generic_visit(node)
+
+    visit_AsyncWith = visit_With
 
     def visit_AugAssign(self, node):
         self.generic_visit(node)
@@ -198,8 +222,63 @@ class _PyScan(ast.NodeVisitor):
     def _check_network(self, n, fn):
         if _keyword_is(n, "verify", False):
             self.out.append(F("tls-verify-off", "X-TLS", STD, "high", self.rel, n.lineno, "certificate verification disabled", "Keep verify=True; add the CA to the trust store if needed"))
+        if self._check_ssrf(n, fn):
+            return
         if (fn == "urlopen" or fn.endswith("urllib.request.urlopen")) and n.args and not self._fixed_url(n.args[0]):
             self.out.append(F("urlopen-dynamic", "X6", LEAD, "low", self.rel, n.lineno, "urlopen with a URL that is not fixed in the code", "Allow only http and https schemes and known hosts before opening"))
+
+    def _url_source(self, n, depth=0):
+        """Where a URL value comes from: 'request' (traceable to a request object), 'parameter' (a function parameter or loop variable), or 'other'."""
+        found = set()
+        for x in ast.walk(n):
+            if not isinstance(x, ast.Name):
+                continue
+            if x.id in REQUEST_NAMES:
+                found.add("request")
+                continue
+            for sc in reversed(self.scopes):
+                if x.id in sc:
+                    value = sc[x.id][2]
+                    if value is None:
+                        found.add("parameter")
+                    elif depth < 4:
+                        found.add(self._url_source(value, depth + 1))
+                    break
+        return "request" if "request" in found else "parameter" if "parameter" in found else "other"
+
+    def _is_urllib(self, head):
+        return head == "urllib.request" or any(head == c for c in self.http_clients if self._client_kind.get(c) == "urllib")
+
+    def _request_url(self, n):
+        """The URL expression of an outgoing call: the first argument, with Request(url, ...) unwrapped, or None."""
+        verb = n.func.attr if isinstance(n.func, ast.Attribute) else ""
+        idx = 1 if verb == "request" and _name(n.func.value) in {"requests", "httpx"} else 0
+        url = n.args[idx] if len(n.args) > idx else next((k.value for k in n.keywords if k.arg == "url"), None)
+        if isinstance(url, ast.Name):
+            for sc in reversed(self.scopes):
+                if url.id in sc:
+                    url = sc[url.id][2] if isinstance(sc[url.id][2], ast.Call) and _name(sc[url.id][2].func).endswith("Request") else url
+                    break
+        if isinstance(url, ast.Call) and _name(url.func).endswith("Request") and url.args:
+            url = url.args[0]
+        return url
+
+    def _check_ssrf(self, n, fn):
+        """An outgoing request (requests, httpx, aiohttp client, urllib urlopen or opener) to a URL that is not fixed in the code, in a file with no
+        address check. Returns True when it reported. For urllib, only a URL from a request or a parameter is reported here (the rest stays rule X6)."""
+        head, _, verb = fn.rpartition(".")
+        if self.guarded or verb not in HTTP_VERBS or not (head in HTTP_MODULES or head in self.http_clients):
+            return False
+        url = self._request_url(n)
+        if url is None or self._fixed_url(url):
+            return False
+        src = self._url_source(url)
+        if self._is_urllib(head) and src != "request":
+            return False
+        sev = {"request": "high", "parameter": "medium"}.get(src, "low")
+        where = {"request": "comes from request data", "parameter": "comes from a function parameter", "other": "is not fixed in the code"}[src]
+        self.out.append(F("ssrf-dynamic-url", "X-SSRF", STD, sev, self.rel, n.lineno, f"outgoing HTTP request to a URL that {where}, and the file has no address check", SSRF_FIX))
+        return True
 
     def visit_Call(self, n):
         fn = self._canon(_name(n.func))
@@ -256,6 +335,7 @@ def scan_python(rel, text, notes=None):
     try:
         tree = ast.parse(text)
         v = _PyScan(rel, tree)
+        v.guarded = bool(URL_GUARD.search(text))
         v.visit(tree)
     except (SyntaxError, ValueError):
         return []
@@ -281,6 +361,57 @@ JS_RULES = [
 ]
 
 
+JS_SERVER = re.compile(r"""\bexpress\b|\bfastify\b|\bkoa\b|\bhono\b|@nestjs|next/server|NextRequest|createServer|\bh3\b|APIGatewayProxy|lambda""", re.I)
+JS_CALL = re.compile(r"""(?<![\w.])(?:fetch|axios(?:\.(?:get|post|put|patch|delete|head|request))?|got(?:\.(?:get|post|put|patch|delete|head))?|https?\.(?:get|request)|needle(?:\.get)?)\(\s*([^,)\n]*)""")
+JS_REQ_VALUE = re.compile(r"""\b(?:req|request)\.(?:body|query|params)\b|\bctx\.(?:request|query|params)\b""")
+JS_DESTRUCT = re.compile(r"""(?:const|let|var)\s*\{([^}]*)\}\s*=\s*(?:req|request)\.(?:body|query|params)\b""")
+JS_ASSIGN = re.compile(r"""(?:const|let|var)\s+(\w+)\s*=\s*(?:req|request)\.(?:body|query|params)\b""")
+
+
+def _js_fixed(arg):
+    """True when the first argument is a string or template with nothing inserted."""
+    arg = arg.strip()
+    if not arg or arg[0] == "{":
+        return True  # an options object (axios({ url })): not judged here
+    if arg[0] in "\"'":
+        return not re.search(r"""["']\s*\+""", arg)
+    if arg[0] == "`":
+        return "${" not in arg
+    return False
+
+
+def _js_tainted(text):
+    """Names the file takes out of the request: const { url } = req.body, const u = req.query."""
+    names = set()
+    for m in JS_DESTRUCT.finditer(text):
+        names |= {x.split(":")[-1].split("=")[0].strip() for x in m.group(1).split(",") if x.strip()}
+    return {n for n in names | {m.group(1) for m in JS_ASSIGN.finditer(text)} if n}
+
+
+def _js_line_ssrf(rel, i, line, tainted):
+    out = []
+    for m in JS_CALL.finditer(line):
+        arg = m.group(1)
+        if _js_fixed(arg):
+            continue
+        from_request = bool(JS_REQ_VALUE.search(arg)) or any(re.search(r"\b%s\b" % re.escape(t), arg) for t in tainted)
+        where = "comes from request data" if from_request else "is not fixed in the code"
+        out.append(F("ssrf-dynamic-url", "X-SSRF", STD, "high" if from_request else "low", rel, i,
+                     f"outgoing HTTP request to a URL that {where}, and the file has no address check", SSRF_FIX))
+    return out
+
+
+def _js_ssrf(rel, text):
+    if not JS_SERVER.search(text) or URL_GUARD.search(text):
+        return []
+    tainted = _js_tainted(text)
+    out = []
+    for i, line in enumerate(text.splitlines(), 1):
+        if len(line) <= 2000 and not line.lstrip().startswith(("//", "*")):
+            out += _js_line_ssrf(rel, i, line, tainted)
+    return out
+
+
 def scan_js(rel, text):
     out = []
     for i, line in enumerate(text.splitlines(), 1):
@@ -289,7 +420,7 @@ def scan_js(rel, text):
         for rule, rid, tier, sev, rx, msg, fix in JS_RULES:
             if rx.search(line):
                 out.append(F(rule, rid, tier, sev, rel, i, msg, fix))
-    return out
+    return out + _js_ssrf(rel, text)
 
 
 def scan_django_settings(rel, text):
