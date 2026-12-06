@@ -1,5 +1,6 @@
 """Secret scan of the working tree. Values are never returned in full. Git history needs gitleaks (optional)."""
 import json
+import math
 import re
 from pathlib import Path
 
@@ -14,10 +15,38 @@ PATTERNS = [
     ("private-key-block", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY"), "high"),
     ("generic-assignment", re.compile(r"""(?i)\b(?:api[_-]?key|secret|token|passwd|password)\b\s*[:=]\s*["']([^\s"'\\]{16,})["']"""), "medium"),
 ]
+# 0.2.2: the same rule for names the plain rule misses: a prefix or suffix on the name (DB_PASSWORD, githubToken, jwt-secret),
+# a quoted key ("password": "..."), an index (config["api_secret"] = "..."). Because the name is looser, the value must also look random (see _looks_random).
+WIDE_ASSIGNMENT = re.compile(r"""(?i)(?<![A-Za-z0-9])[A-Za-z0-9_.-]*(?:api[_-]?key|secret|token|passwd|password)[A-Za-z0-9_.-]*["']?\]?\s*[:=]\s*["']([^\s"'\\]{16,})["']""")
 PLAIN_VALUE = re.compile(r"[A-Za-z0-9_\-/+=]{16,}")  # the original value alphabet
 SYMBOL_VALUE = re.compile(r"[!@#$%^&*]")  # a value outside that alphabet counts only if it holds a symbol, a letter and a digit
 NOT_A_PASSWORD = re.compile(r"^\$|^%.*%$|\(\?|\[[^\]]*\]|process\.env|^[A-Za-z]+(?:-[A-Za-z0-9]+){2,}!*$")  # variable reference, regex, kebab-case phrase
 TEMPLATE = re.compile(r"\{\{|\$\{|\$\(|%\(|%s|\{\w*\}")
+def _entropy(v):
+    return -sum(v.count(c) / len(v) * math.log2(v.count(c) / len(v)) for c in set(v))
+
+
+UUID_VALUE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+NOT_A_SECRET_NAME = re.compile(r"(?i)hash|digest|checksum|sha\d*|md5|etag|fingerprint")  # a field that holds a hash is not a secret
+DOC_SUFFIXES = (".md", ".rst", ".txt", ".adoc")  # prose is full of example values; the wider rule is for code and config
+
+
+def _looks_random(val):
+    """Used only by the wider rule. A UUID counts. Otherwise: a digit and a letter, entropy of at least 3.3 bits per character, not a
+    lower-case or rooted path, and a value with symbols such as ! @ # $ counts at that point. A value made of words joined by - or _ must
+    contain a longest piece that itself mixes letters and digits (so 'sk-live-9fJ2...' counts, 'pbkdf2_sha256_default' does not)."""
+    if UUID_VALUE.fullmatch(val):
+        return True
+    if not (re.search(r"\d", val) and re.search(r"[A-Za-z]", val)) or _entropy(val) < 3.3:
+        return False
+    if "/" in val and (val.startswith("/") or val == val.lower()):
+        return False
+    if re.search(r"[!@#$%^&*()]", val):
+        return True
+    core = max(re.split(r"[-_]", val), key=len)
+    return bool(re.search(r"\d", core) and re.search(r"[A-Za-z]", core))
+
+
 def _symbol_secret(val):
     """True for a value outside the plain alphabet that looks like a real password: symbol, letter and digit, not a reference or a pattern."""
     return bool(SYMBOL_VALUE.search(val) and re.search(r"[A-Za-z]", val) and re.search(r"\d", val) and not NOT_A_PASSWORD.search(val))
@@ -126,21 +155,47 @@ def mask(v):
     return v[:4] + "*" * 6 if len(v) > 8 else "*" * len(v)
 
 
-def _text_findings(rel, text):
+def _value_ok(val):
+    return not (PLACEHOLDER.search(val) or TEMPLATE.search(val) or not (PLAIN_VALUE.fullmatch(val) or _symbol_secret(val)))
+
+
+def _wide_finding(rel, line, i):
+    """The 0.2.2 wider generic rule for one line, or None."""
+    if rel.lower().endswith(DOC_SUFFIXES):
+        return None
+    m = WIDE_ASSIGNMENT.search(line)
+    if not m or NOT_A_SECRET_NAME.search(line[m.start():m.start(1)]):
+        return None
+    val = m.group(1)
+    if not (_value_ok(val) and _looks_random(val)):
+        return None
+    return {"rule": "generic-assignment", "severity": "medium", "file": rel, "line": i, "masked": mask(val), "confidence": "low"}
+
+
+def _plain_findings(rel, line, i):
+    """Findings of the provider-specific rules and the plain generic rule for one line."""
+    out = []
+    for rule, rx, sev in PATTERNS:
+        m = rx.search(line)
+        if not m:
+            continue
+        val = m.group(1) if m.groups() else m.group(0)
+        if rule == "generic-assignment" and not _value_ok(val):
+            continue
+        out.append({"rule": rule, "severity": sev, "file": rel, "line": i, "masked": mask(val),
+                    "confidence": "medium" if sev == "high" else "low"})
+    return out
+
+
+def _text_findings(rel, text, wide=True):
     out = []
     for i, line in enumerate(text.splitlines(), 1):
         if len(line) > 1000:
             continue
-        for rule, rx, sev in PATTERNS:
-            m = rx.search(line)
-            if not m:
-                continue
-            val = m.group(1) if m.groups() else m.group(0)
-            if rule == "generic-assignment" and (PLACEHOLDER.search(val) or TEMPLATE.search(val)
-                                                 or not (PLAIN_VALUE.fullmatch(val) or _symbol_secret(val))):
-                continue
-            out.append({"rule": rule, "severity": sev, "file": rel, "line": i, "masked": mask(val),
-                        "confidence": "medium" if sev == "high" else "low"})
+        hits = _plain_findings(rel, line, i)
+        if wide and not hits:  # the wider rule only looks at lines the other rules left alone
+            hits = [h for h in [_wide_finding(rel, line, i)] if h]
+        out += hits
     return out
 
 
