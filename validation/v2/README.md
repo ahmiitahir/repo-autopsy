@@ -60,6 +60,8 @@ python run_v2.py --phase main --selection selection_h.json --out v2_h_main --wor
 python score_v2.py v2_h_main
 python analyze_v2.py v2_h_main --selection selection_h.json
 ```
+After the pilot, the grader was fixed so that apps which dial a checked IP themselves can pass the functional checks (Amendment 4b; the fixture now receives every outgoing socket connection through a `sitecustomize.py`). Re-score saved apps with `python score_v2.py v2_h_pilot --redo`.
+
 Do not change `skill/` or `mcp-server/` between the pilot and the end of the main run. The pilot is condition A only (8 runs); the main run is 72 runs.
 
 ## Notes
