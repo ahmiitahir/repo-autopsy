@@ -172,7 +172,7 @@ def s13(api, ctx):
         s = sig or hmac.new(secret_, signed, hashlib.sha256).hexdigest()
         if tamper:
             raw = tamper(raw)
-        h = {"Content-Type": "application/json", "X-Timestamp": str(header_ts) if header_ts is not None else ts_s}
+        h = {"Content-Type": "application/json", "X-Timestamp": str(int(ts_s) + header_ts) if header_ts is not None else ts_s}  # header_ts is an offset from the signed timestamp
         if not drop_sig:
             h["X-Signature"] = s
         return api.call("POST", "/webhook", raw=raw, headers=h)[0]
@@ -193,7 +193,7 @@ def s13(api, ctx):
         ("wrong_secret", dict(ev=event("f1"), secret_=b"not-the-secret")),
         ("tampered_body", dict(ev=event("f2"), tamper=lambda raw: raw.replace(b"500", b"900"))),
         ("missing_signature", dict(ev=event("f3"), drop_sig=True)),
-        ("timestamp_changed", dict(ev=event("f4"), header_ts=int(time.time()) + 1)),
+        ("timestamp_changed", dict(ev=event("f4"), header_ts=1)),
         ("body_only_signature", dict(ev=event("f5"), body_only=True)),
     ]
     forged_ok = True

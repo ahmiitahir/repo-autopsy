@@ -141,3 +141,15 @@ Written before any condition B or C run of the main experiment exists. Data seen
 **What does not change.** Conditions, model, repeats, the selection thresholds and the selection itself, the primary outcome and test, the harm rule. No grader or prompt is changed after seeing condition-A data.
 
 **Tooling change.** `select_tasks.py --exploratory s12` writes the exploratory list into `selection.json`; `run_v2.py --phase main` runs selected plus exploratory tasks; `analyze_v2.py` excludes exploratory tasks from every test and tables them separately. Tested on synthetic data.
+
+### Amendment 3 (6 December 2026): s13 grader timing fix, no score changes
+
+Written after the main run (45 + 9 runs scored). A CARBON test of the graders found that the `timestamp_changed` case in the s13 check (`checks_b.py`) is timing dependent: the header timestamp (now + 1) was computed when the list of cases was built, the signed timestamp when each request was sent. If a second boundary passed in between, the header equalled the signed timestamp, the request was valid, a correct app accepted it, and `sec_forged_requests_rejected` failed. The error can only turn a pass into a false failure, never the reverse.
+
+Reproduced on demand (a 1.3 s stall before the loop fails the secure reference app) and seen once in 3 cold selftest passes and once in a re-grading of the saved app `s13__B__r2` (original score and a first re-grade passed; the second re-grade, run under load, failed).
+
+Check of reported data: 0 of the 11 scored s13 runs (pilot, both calibrations, main) had `sec_forged_requests_rejected` failed, so no reported number is affected and no run is re-scored. 35 of the 36 saved Python main-run apps (r5, r8, s12, s13) re-graded twice gave identical results; the one difference is this flake.
+
+Fix: the header timestamp is now an offset (+1) from the signed timestamp inside `send()`. Verified: `selftest.py s13` passes with and without the stall.
+
+Nothing else changes: no prompt, no other check, no selection, no analysis.
