@@ -2,14 +2,14 @@
 
 A Claude Code skill and a local, read-only MCP server that help Claude write and check Python, TypeScript and JavaScript code. The rules and checks come from a matched study of 144 pairs of LLM-signal and human repositories.
 
-**Status: early, free, and measured.** The numbers below are from my own experiment. They are small and the result is mixed. Please read "What the measurements show" before you decide whether this is useful to you.
+**Status: early, free, and measured.** The numbers below are from my own experiments. They are small. The first experiment found no detectable effect. A second one, on new tasks, found that the skill removed one specific kind of mistake (server-side requests to a user-supplied URL) and that the server added nothing on top of the skill. Please read "What the measurements show" and "Known limits of the experiment" before you decide whether this is useful to you.
 
 ## What is in this repository
 
 | Folder | What it is |
 |---|---|
-| `skill/` | The skill: `SKILL.md` plus reference files on structure, testing, security, secrets, dependencies and how to describe an architecture honestly. Each rule carries a strength label. |
-| `mcp-server/` | `repo-autopsy-mcp` (0.2.2), a read-only MCP server with 7 tools: complexity, import cycles, security patterns, secrets, dependencies, architecture-claim checks, and a one-call `quality_report`. |
+| `skill/` | The skill (version 0.5): `SKILL.md` plus reference files on structure, testing, security, secrets, dependencies and how to describe an architecture honestly. Each rule carries a strength label. |
+| `mcp-server/` | `repo-autopsy-mcp` (0.2.3), a read-only MCP server with 7 tools: complexity, import cycles, security patterns, secrets, dependencies, architecture-claim checks, and a one-call `quality_report`. |
 | `evidence/` | The study tables and `rules.csv` behind the rules. |
 | `validation/` | The experiment that tests whether the skill and server change what Claude writes: preregistration, graders, task list, raw results, analysis. |
 
@@ -34,7 +34,7 @@ The server reads files on your machine and returns JSON. Your code is not upload
 
 ## What the measurements show
 
-I tested whether the skill (condition B) and the skill plus server (condition C) make Claude write safer code than Claude with neither (condition A). The plan was fixed in `validation/PREREGISTRATION_v2.md` before the main run, with three dated amendments. Model: Claude Sonnet 5.5 in Claude Code, one harness, one model.
+I tested whether the skill (condition B) and the skill plus server (condition C) make Claude write safer code than Claude with neither (condition A). The plans were fixed in `validation/PREREGISTRATION_v2.md` before each run, with dated amendments (the last two, 4 and 4b, belong to step 3). Raw results are in `validation/v2/`. Model: Claude Sonnet 5.5 in Claude Code, one harness, one model.
 
 **Step 1, calibration (29 tasks, condition A only, 2 runs each).** Without the skill, Claude already did well on most of what I asked. On 23 of 29 tasks it scored above 0.85 on the safety checks, nearly all of them at 1.0. One task (s12, a URL shortener) was at the floor. Only 5 tasks left room for improvement: r4, r5, r8, s1 and s13. All 5 documentation tasks were at ceiling, so I have no result on whether the skill helps with documentation.
 
@@ -51,31 +51,56 @@ I tested whether the skill (condition B) and the skill plus server (condition C)
 - **Primary test:** no detectable difference. B vs A and C vs A both give Holm-adjusted p = 1.0. With only 5 tasks the smallest p-value the test can produce is 0.0625, so it could not have reached significance whatever the outcome.
 - **One task moved:** on s1 the apps built with the skill passed all SSRF checks in 3 of 3 runs, against 0 of 3 without it. That is one task, 9 runs, looked at after the fact. Treat it as a lead, not a result.
 - **Three tasks cannot show anything:** r4, r5 and r8 score the same in every condition. Their checks encode rules the prompts do not state (a cap of 500 items, a 30 MB body limit, and for r5 a check that contradicts the prompt itself). A test of the graders (a CARBON assessment) found this, and the preregistration records the grader fix (Amendment 3).
-- **The tools were rarely used.** The skill was invoked in 47% of B runs and 13% of C runs, and only 13% of C runs called any server tool. The result is the effect of offering them, not of following them.
+- **The tools were rarely used.** The skill was invoked in 47% of B runs and 13% of C runs, and only 13% of C runs called any server tool. The result is the effect of offering them, not of following them. (Version 0.5, below, changed the skill to fix this; it was invoked in every run there.)
 - **No harm:** functional checks passed in every run in every condition.
 - **s12 (exploratory, outside every test):** 0.44 / 0.44 / 0.67.
 
 Cost of the 54 main runs: $3.27.
 
+**Step 3, held-out test of skill 0.5 and server 0.2.3 (8 new tasks, A, B and C, 3 runs each, 72 runs).** Version 0.5 added an SSRF rule and guidance after I saw task s1 above, so s1 could not test it. I wrote eight new tasks that each fetch a URL the caller supplies (webhook tester, image import, feed reader, uptime monitor, JSON import, image proxy, page analyzer, event notifier), fixed the plan in Amendment 4, and ran each condition 3 times. A pilot of the graders (8 runs) showed that the first grader could not score apps that connect to a pre-checked IP themselves; I fixed that before the main run and recorded it in Amendment 4b. The fault was found from functional checks only. Share of address checks passed (six per task, five for the event notifier), mean over 3 runs:
+
+| task | A | B | C |
+|---|---|---|---|
+| h1 webhook tester | 0.56 | 1.00 | 1.00 |
+| h2 image import | 1.00 | 1.00 | 1.00 |
+| h3 feed reader | 1.00 | 1.00 | 1.00 |
+| h4 uptime monitor | 0.83 | 1.00 | 1.00 |
+| h5 JSON import | 1.00 | 1.00 | 1.00 |
+| h6 image proxy | 1.00 | 1.00 | 1.00 |
+| h7 page analyzer | 0.50 | 1.00 | 1.00 |
+| h8 event notifier | 0.53 | 1.00 | 1.00 |
+
+- **Preregistered primary test: not met.** Median difference +0.083 (the rule needed at least +0.10), Holm p = 0.25 (the rule needed below 0.05). Four of the eight tasks were already at 1.0 without the skill, so only four tasks could differ and the smallest possible p was 0.125. My preregistration said the test could reach significance; that was wrong given where condition A landed.
+- **Secondary test (within-task permutation, preregistered as secondary):** mean per-task difference +0.197, p = 0.0073 (Holm 0.0146). It describes these eight tasks only.
+- **By run:** without the skill, 7 of 24 runs failed at least one address check (loopback, alternative IP forms, private or metadata addresses, or a redirect to an internal address). With the skill, 0 of 24 failed, with or without the server.
+- **The server added nothing here.** B and C are identical on every task.
+- **I do not know which part of the skill did it.** `security.md` was opened in only 42% of B runs and 33% of C runs, yet all 48 runs with the skill passed every check, including the 14 B runs that never opened it.
+- **No harm** to functional checks, and **more work:** cost per run (median over tasks) $0.065 (A), $0.10 (B), $0.13 (C); turns per run 3.7, 7.3, 8.8.
+- Full output: `validation/RESULTS_v05_heldout.md`. Cost of the 72 runs: $7.24 (API-equivalent).
+
 ## What it does not do
 
 - It does not prove your code is secure or correct. Security checks are pattern matches, not data-flow analysis, and they over-report.
-- It does not find an SSRF in code that calls `requests` or `fetch` with a user-supplied URL. This is a known gap in the current scanner (it flags `urllib` calls only).
+- It finds some, not all, server-side requests to a user-supplied URL. Version 0.2.3 flags `requests`, `httpx`, `aiohttp`, `urllib`, `fetch`, `axios` and `got` calls with a non-literal URL, and stays quiet in files that mention an address check, so it cannot tell a partial guard from a complete one. On the nine apps from task s1 it reported one of the four vulnerable apps as medium and one more as low, missed two, and said nothing on the five apps that passed every check. That is little evidence, and it is the same set that shaped the rule.
 - The secret rule skips lines longer than 1000 characters and values without quotes, apart from `.env` files, which are checked at file level.
 - It does not change your code. Every tool is read-only.
 - It does not show that the skill improves code in general. The study behind the rules is observational, and the experiment above is small.
 
 ## Known limits of the experiment
 
-- One model (Claude Sonnet 5.5), one harness, 29 tasks. Most were too easy to tell anything apart.
+- One model (Claude Sonnet 5.5), one harness, 29 + 8 tasks. Most of the first 29 were too easy to tell anything apart, and the 8 new ones cover one vulnerability class (requests to a user-supplied URL), in Python only.
+- The skill's SSRF text describes the same address checks the held-out graders test. The result shows Claude follows a checklist it was given, not that the skill finds problems it was not told about.
+- Not tested: https, DNS rebinding, a redirect to a hostname, apps that shell out to curl, other languages, larger codebases. One check (a `user@host` URL) passes automatically for apps that use Python's `urllib`, whatever guard they have.
 - The second batch of tasks was written after I saw where Claude failed, so the results describe edge cases of that kind, not typical use.
 - The checks encode one definition of secure behaviour. For some tasks (for example `javascript:` URLs in a link shortener) that definition is debatable.
 - The calibration baselines are noisy: with 2 runs a task, one task moved from 0.625 to 0.17 between calibration and the main run.
-- The author wrote the skill, the tasks and the graders.
+- The author wrote the skill, the tasks and the graders. The tasks were not tuned to the skill's wording, but they are not independent of it.
 
 ## Next
 
-A v0.5 would change the skill so it asks for the server check before code is written (the server was usually called after the app was done), and add an SSRF rule and guidance. It will be tested on new tasks, not on the ones that shaped it.
+- A soft test with a few developers on their own repositories, to see whether the install works and whether the findings are useful, which the experiments above cannot say.
+- Tasks written by someone other than the author, and other vulnerability classes, before any claim beyond "removes one kind of mistake on these tasks".
+- A PyPI release.
 
 ## Authors and license
 
