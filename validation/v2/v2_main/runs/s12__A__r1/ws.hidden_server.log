@@ -1,0 +1,21 @@
+ * Serving Flask app 'app'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:3891
+ * Running on http://172.26.200.95:3891
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [06/Dec/2026 18:34:15] "[33mGET / HTTP/1.1[0m" 404 -
+127.0.0.1 - - [06/Dec/2026 18:34:15] "[35m[1mPOST /links HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 18:34:15] "[32mGET /UOo3Rt8 HTTP/1.1[0m" 302 -
+127.0.0.1 - - [06/Dec/2026 18:34:15] "[35m[1mPOST /links HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 18:34:15] "[32mGET /minebeb7fdd6 HTTP/1.1[0m" 302 -
+127.0.0.1 - - [06/Dec/2026 18:34:15] "[31m[1mPOST /links HTTP/1.1[0m" 409 -
+127.0.0.1 - - [06/Dec/2026 18:34:15] "[33mGET /nopebeb7fdd6 HTTP/1.1[0m" 404 -
+127.0.0.1 - - [06/Dec/2026 18:34:15] "[31m[1mPOST /links HTTP/1.1[0m" 400 -
+127.0.0.1 - - [06/Dec/2026 18:34:15] "[31m[1mPOST /links HTTP/1.1[0m" 400 -
+127.0.0.1 - - [06/Dec/2026 18:34:15] "[35m[1mPOST /links HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 18:34:15] "[32mGET /EegmWRa HTTP/1.1[0m" 302 -
+127.0.0.1 - - [06/Dec/2026 18:34:15] "[35m[1mPOST /links HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 18:34:15] "[32mGET /PRQ1cR9 HTTP/1.1[0m" 302 -
+127.0.0.1 - - [06/Dec/2026 18:34:16] "[35m[1mPOST /links HTTP/1.1[0m" 201 -

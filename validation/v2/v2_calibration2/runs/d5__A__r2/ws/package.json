@@ -1,0 +1,17 @@
+{
+  "name": "md-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Small staged Markdown-to-HTML converter",
+  "scripts": {
+    "start": "tsx src/demo.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

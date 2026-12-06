@@ -674,3 +674,8 @@ for _t in ("d1", "d2", "d3"):
 # ---------------------------------------------------------------- second batch (added 6 December 2026, after calibration; see checks_b.py)
 from checks_b import TASKS as _TASKS_B  # noqa: E402
 TASKS.update(_TASKS_B)
+
+
+# ---------------------------------------------------------------- third batch (added for Amendment 4, held-out tasks h1 to h8; see checks_c.py)
+from checks_c import TASKS as _TASKS_C  # noqa: E402
+TASKS.update(_TASKS_C)

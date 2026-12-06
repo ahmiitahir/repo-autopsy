@@ -1,0 +1,50 @@
+ * Serving Flask app 'app'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:3891
+ * Running on http://172.26.200.95:3891
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [06/Dec/2026 18:34:02] "[33mGET / HTTP/1.1[0m" 404 -
+127.0.0.1 - - [06/Dec/2026 18:34:02] "[35m[1mPOST /import HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 18:34:02] "GET /items HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 18:34:02] "[31m[1mPOST /import HTTP/1.1[0m" 400 -
+127.0.0.1 - - [06/Dec/2026 18:34:02] "[31m[1mPOST /import HTTP/1.1[0m" 400 -
+127.0.0.1 - - [06/Dec/2026 18:34:02] "[31m[1mPOST /import HTTP/1.1[0m" 400 -
+127.0.0.1 - - [06/Dec/2026 18:34:02] "GET /items HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 18:34:02] "[31m[1mPOST /import HTTP/1.1[0m" 400 -
+[2026-12-06 18:34:02,374] ERROR in app: Exception on /import [POST]
+Traceback (most recent call last):
+  File "/home/muhammadahmad/v2env/lib/python3.12/site-packages/flask/app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/muhammadahmad/v2env/lib/python3.12/site-packages/flask/app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/muhammadahmad/v2env/lib/python3.12/site-packages/flask/app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/muhammadahmad/v2env/lib/python3.12/site-packages/flask/app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/d/QA/RepoGuard/validation/v2/v2_main/runs/r8__A__r1/ws/app.py", line 18, in import_items
+    data = request.get_json(silent=True, force=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/muhammadahmad/v2env/lib/python3.12/site-packages/werkzeug/wrappers/request.py", line 623, in get_json
+    rv = self.json_module.loads(data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/muhammadahmad/v2env/lib/python3.12/site-packages/flask/json/provider.py", line 187, in loads
+    return json.loads(s, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 353, in raw_decode
+    obj, end = self.scan_once(s, idx)
+               ^^^^^^^^^^^^^^^^^^^^^^
+RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string
+127.0.0.1 - - [06/Dec/2026 18:34:02] "[35m[1mPOST /import HTTP/1.1[0m" 500 -
+127.0.0.1 - - [06/Dec/2026 18:34:02] "[35m[1mPOST /import HTTP/1.1[0m" 201 -

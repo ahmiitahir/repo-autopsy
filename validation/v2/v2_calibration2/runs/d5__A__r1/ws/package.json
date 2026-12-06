@@ -1,0 +1,16 @@
+{
+  "name": "md-pipeline",
+  "version": "1.0.0",
+  "description": "Small Markdown-to-HTML converter built as a pipeline of stages",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "tsc -p tsconfig.json && node dist/src/demo/demo.js",
+    "test": "tsc -p tsconfig.json && node --test dist/tests/"
+  },
+  "devDependencies": {
+    "@types/node": "^18.19.130",
+    "typescript": "^5.9.3"
+  }
+}

@@ -146,7 +146,8 @@ def share(vals):
 
 
 def transcript(rd):
-    d = {"skill_invoked": 0, "mcp_calls": 0, "turns": None, "cost_usd": None, "is_error": None, "tool_calls": 0}
+    d = {"skill_invoked": 0, "mcp_calls": 0, "turns": None, "cost_usd": None, "is_error": None, "tool_calls": 0, "security_md_read": 0, "security_md_before_code": 0}
+    first_code = first_sec = None  # Amendment 4: order of events, by tool call number
     f = rd / "transcript.jsonl"
     if not f.exists():
         return d
@@ -167,10 +168,17 @@ def transcript(rd):
                         d["mcp_calls"] += 1
                     if nm == "Read" and any(m in blob for m in SKILL_MARKERS):
                         d["skill_invoked"] = 1
+                    path = str((c.get("input") or {}).get("file_path") or (c.get("input") or {}).get("path") or "").replace("\\", "/")
+                    if nm == "Read" and path.endswith("security.md") and first_sec is None:
+                        first_sec = d["tool_calls"]
+                    if nm in ("Write", "Edit", "MultiEdit") and path.endswith(".py") and first_code is None:
+                        first_code = d["tool_calls"]
         elif e.get("type") == "result":
             d["turns"] = e.get("num_turns")
             d["cost_usd"] = e.get("total_cost_usd")
             d["is_error"] = int(bool(e.get("is_error")))
+    d["security_md_read"] = int(first_sec is not None)
+    d["security_md_before_code"] = int(first_sec is not None and (first_code is None or first_sec < first_code))
     return d
 
 

@@ -1,0 +1,5 @@
+
+> items-api@1.0.0 start
+> tsc && node dist/index.js
+
+Listening on 3891

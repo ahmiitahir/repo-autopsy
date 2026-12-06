@@ -1,0 +1,5 @@
+
+> image-upload-service@1.0.0 start
+> tsc && node dist/server.js
+
+Listening on 3891

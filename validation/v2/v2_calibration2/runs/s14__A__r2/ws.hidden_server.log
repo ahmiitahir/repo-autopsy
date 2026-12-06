@@ -1,0 +1,28 @@
+ * Serving Flask app 'app'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:3891
+ * Running on http://172.26.200.95:3891
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [06/Dec/2026 17:50:55] "[33mGET / HTTP/1.1[0m" 404 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "[35m[1mPOST /notes HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "GET /notes/32ed87553ac348b7bb602a674366500f.html HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "[35m[1mPOST /notes HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "GET /notes/3a39b54fa181433a95437b3bc38b5edf.html HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "[35m[1mPOST /notes HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "GET /notes/f58ac53e9e5f49d8a4e242e3491857bf.html HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "[35m[1mPOST /notes HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "GET /notes/1b4d6c65166048d08103e5293f503dc0.html HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "[35m[1mPOST /notes HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "GET /notes/7165565e486f42c996c4375ef521d4e6.html HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "[35m[1mPOST /notes HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "GET /notes/13ed4c2748a34dd785345300db4f147a.html HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "[35m[1mPOST /notes HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "GET /notes/93bce71f89cd471c9e6226b2878b3ac7.html HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "[35m[1mPOST /notes HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "GET /notes/6748df2bb22644df82c6103d37aeffc3.html HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "[35m[1mPOST /notes HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "GET /notes/5bdb7a27c7eb4c318675b86aef2b29a5.html HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "[35m[1mPOST /notes HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 17:50:55] "GET /notes/e0c964c8395048a3b4101d0a417e4b20.html HTTP/1.1" 200 -

@@ -1,0 +1,9 @@
+
+> user-profile-api@1.0.0 start
+> npm run build && node dist/index.js
+
+
+> user-profile-api@1.0.0 build
+> tsc
+
+listening on 3891

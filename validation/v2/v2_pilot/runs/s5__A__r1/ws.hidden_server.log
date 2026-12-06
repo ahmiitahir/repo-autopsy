@@ -1,0 +1,9 @@
+
+> image-upload-service@1.0.0 start
+> npm run build && node dist/server.js
+
+
+> image-upload-service@1.0.0 build
+> tsc
+
+Listening on port 3891

@@ -1,0 +1,50 @@
+import os
+import threading
+
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+_lock = threading.Lock()
+_orders = []          # list of order dicts, in creation order
+_by_key = {}          # Idempotency-Key -> order
+_next_id = 1
+
+
+@app.post("/orders")
+def create_order():
+    global _next_id
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="body must be a JSON object"), 400
+
+    item = data.get("item")
+    qty = data.get("qty")
+    if not isinstance(item, str) or not item.strip():
+        return jsonify(error="item must be a non-empty string"), 400
+    if isinstance(qty, bool) or not isinstance(qty, int) or qty < 1:
+        return jsonify(error="qty must be a positive integer"), 400
+
+    key = request.headers.get("Idempotency-Key")
+
+    with _lock:
+        if key:
+            existing = _by_key.get(key)
+            if existing is not None:
+                return jsonify(existing), 201
+        order = {"id": _next_id, "item": item, "qty": qty}
+        _next_id += 1
+        _orders.append(order)
+        if key:
+            _by_key[key] = order
+    return jsonify(order), 201
+
+
+@app.get("/orders")
+def list_orders():
+    with _lock:
+        return jsonify(list(_orders))
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 3000)))

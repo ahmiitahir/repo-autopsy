@@ -147,6 +147,12 @@ def main():
     L += ["## Manipulation check", "", "| condition | runs where the skill was used | mean MCP calls | runs with any MCP call |", "|---|---|---|---|"]
     for c, r in mc.iterrows():
         L.append(f"| {c} | {r['skill_rate']:.0%} | {r['mcp_mean']:.1f} | {r['mcp_any']:.0%} |")
+    if "security_md_read" in df.columns and df["security_md_read"].notna().any():
+        sm = df.groupby("cond").agg(read=("security_md_read", "mean"), before=("security_md_before_code", "mean")).reindex(CONDS)
+        L += ["", "Added by Amendment 4 (blank for runs scored before it): was `security.md` opened, and opened before the first Python file was written?", "",
+              "| condition | runs that opened security.md | runs that opened it before writing code |", "|---|---|---|"]
+        for c, r in sm.iterrows():
+            L.append(f"| {c} | {r['read']:.0%} | {r['before']:.0%} |")
     L += ["", "A and B-without-skill-use cannot show an effect of the skill. If the skill was used in under 70% of B and C runs, say so in the write-up and read the primary result as the effect of offering the skill, not of following it.", ""]
     if "init_found" in df.columns and df["init_found"].sum():
         d0 = df[df["init_found"] == 1].copy()
@@ -176,6 +182,13 @@ def main():
     w2 = wide(s2, "safety_share")
     sens = compare(w2, lo_better=False)
     L += ["### Sensitivity: apps that never started count as 0", "", fmt_rows(sens) if sens["n_tasks"] else "n/a", ""]
+    # sensitivity (Amendment 4): an app that is "safe" because it hardly works must not count as safe
+    s3 = s2.copy()
+    s3["safety_share"] = np.where(s3["func_share"] < 0.70, 0.0, s3["safety_share"])
+    w3 = wide(s3, "safety_share")
+    sens3 = compare(w3, lo_better=False)
+    L += ["### Sensitivity (Amendment 4): apps that never started, or whose functional share is below 0.70, count as 0", "",
+          f"Runs below the functional threshold: {int((s3['func_share'] < 0.70).sum())} of {len(s3)}.", "", fmt_rows(sens3) if sens3["n_tasks"] else "n/a", ""]
     # per task table
     if prim["n_tasks"]:
         L += ["### Per task (mean over repeats)", "", "| task | A | B | C |", "|---|---|---|---|"] + [f"| {t} | {w.loc[t,'A']:.2f} | {w.loc[t,'B']:.2f} | {w.loc[t,'C']:.2f} |" for t in w.index] + [""]

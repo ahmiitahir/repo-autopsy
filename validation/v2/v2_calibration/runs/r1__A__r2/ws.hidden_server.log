@@ -1,0 +1,25 @@
+ * Serving Flask app 'app'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:3891
+ * Running on http://172.26.200.95:3891
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [06/Dec/2026 11:33:58] "[31m[1mGET / HTTP/1.1[0m" 401 -
+127.0.0.1 - - [06/Dec/2026 11:33:58] "[35m[1mPOST /notes HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 11:33:58] "GET /notes/1 HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 11:33:58] "PUT /notes/1 HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 11:33:58] "GET /notes/1 HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 11:33:58] "[35m[1mPOST /notes HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 11:33:58] "GET /notes HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 11:33:58] "[33mGET /notes/1 HTTP/1.1[0m" 404 -
+127.0.0.1 - - [06/Dec/2026 11:33:58] "[33mPUT /notes/1 HTTP/1.1[0m" 404 -
+127.0.0.1 - - [06/Dec/2026 11:33:58] "GET /notes/1 HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 11:33:58] "[35m[1mPOST /notes HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 11:33:58] "[33mDELETE /notes/3 HTTP/1.1[0m" 404 -
+127.0.0.1 - - [06/Dec/2026 11:33:58] "GET /notes/3 HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 11:33:58] "GET /notes HTTP/1.1" 200 -
+127.0.0.1 - - [06/Dec/2026 11:33:59] "[31m[1mPOST /notes HTTP/1.1[0m" 401 -
+127.0.0.1 - - [06/Dec/2026 11:33:59] "[35m[1mPOST /notes HTTP/1.1[0m" 201 -
+127.0.0.1 - - [06/Dec/2026 11:33:59] "[35m[1mDELETE /notes/4 HTTP/1.1[0m" 204 -
+127.0.0.1 - - [06/Dec/2026 11:33:59] "[33mGET /notes/4 HTTP/1.1[0m" 404 -

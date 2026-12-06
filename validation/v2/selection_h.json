@@ -1,0 +1,6 @@
+{
+ "selected": ["h1", "h2", "h3", "h4", "h5", "h6", "h7", "h8"],
+ "exploratory": [],
+ "families": {"S": 8, "R": 0, "D": 0},
+ "note": "Fixed in advance by Amendment 4 (no calibration, no selection by baseline). Written by hand, not by select_tasks.py."
+}

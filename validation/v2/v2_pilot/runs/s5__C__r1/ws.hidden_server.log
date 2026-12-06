@@ -1,0 +1,9 @@
+
+> ws@1.0.0 start
+> npm run build && node dist/server.js
+
+
+> ws@1.0.0 build
+> tsc
+
+listening { port: 3891 }

@@ -48,6 +48,20 @@ python run_v2.py --phase pilot --dry-run          # prints the 9 planned runs
 5. **Score**: `python score_v2.py v2_main` (add `--semgrep` for about 3 extra minutes per run; optional). Scoring is incremental.
 6. **Analyse once**: `python analyze_v2.py v2_main --selection selection.json` writes `v2_main/analysis.md` and `safety_by_task.png`.
 
+## Held-out tasks for v0.5 (Amendment 4)
+
+All steps run in WSL with the same venv and `--config-dir ~/v2cfg` as above.
+
+```bash
+python selftest.py && python selftest_docs.py          # every line must say OK (the new h1 to h8 included)
+python run_v2.py --phase calibration --tasks h1,h2,h3,h4,h5,h6,h7,h8 --repeats 1 --out v2_h_pilot --workers 2 --config-dir ~/v2cfg
+python score_v2.py v2_h_pilot                           # read the functional checks only, to find grader or prompt faults
+python run_v2.py --phase main --selection selection_h.json --out v2_h_main --workers 2 --config-dir ~/v2cfg
+python score_v2.py v2_h_main
+python analyze_v2.py v2_h_main --selection selection_h.json
+```
+Do not change `skill/` or `mcp-server/` between the pilot and the end of the main run. The pilot is condition A only (8 runs); the main run is 72 runs.
+
 ## Notes
 
 - `score_v2.py` starts each agent-written app on port 3891 and runs its scripts. Scoring runs one app at a time. TypeScript apps need `node_modules`; the scorer runs `npm install` if it is missing.

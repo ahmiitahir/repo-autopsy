@@ -1,0 +1,44 @@
+{
+ "args": {
+  "phase": "pilot",
+  "claude": "claude",
+  "model": "claude-sonnet-5-5",
+  "out": "/mnt/d/QA/RepoGuard/validation/v2/v2_pilot",
+  "tasks": null,
+  "selection": null,
+  "conditions": "A,B,C",
+  "repeats": 1,
+  "workers": 1,
+  "max_turns": 60,
+  "timeout": 1800,
+  "seed": 20261204,
+  "skill_dir": "/mnt/d/QA/RepoGuard/skill",
+  "server_dir": "/mnt/d/QA/RepoGuard/mcp-server",
+  "config_dir": "/home/muhammadahmad/v2cfg",
+  "no_isolate": false,
+  "allow_user_skill": false,
+  "dry_run": false
+ },
+ "n_jobs": 9,
+ "order": [
+  "r3__A__r1",
+  "d1__A__r1",
+  "r3__C__r1",
+  "r3__B__r1",
+  "s5__B__r1",
+  "d1__C__r1",
+  "s5__C__r1",
+  "s5__A__r1",
+  "d1__B__r1"
+ ],
+ "claude_version": "2.1.332 (Claude Code)",
+ "python": "3.12.3",
+ "tools_on_path": {
+  "bandit": true,
+  "semgrep": false,
+  "gitleaks": true,
+  "node": true,
+  "npm": true,
+  "lizard": true
+ }
+}

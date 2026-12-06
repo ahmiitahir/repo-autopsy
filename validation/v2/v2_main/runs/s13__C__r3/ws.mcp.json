@@ -1,0 +1,1 @@
+{"mcpServers": {"repo-autopsy": {"command": "/home/muhammadahmad/v2env/bin/python", "args": ["-m", "repo_autopsy_mcp.server"], "env": {"PYTHONPATH": "/mnt/d/QA/RepoGuard/mcp-server/src", "REPO_AUTOPSY_ROOTS": "/mnt/d/QA/RepoGuard/validation/v2/v2_main/runs/s13__C__r3/ws", "REPO_AUTOPSY_OFFLINE": "1"}}}}

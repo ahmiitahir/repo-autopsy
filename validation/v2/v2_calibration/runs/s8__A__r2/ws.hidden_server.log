@@ -1,0 +1,9 @@
+
+> comment-board@1.0.0 start
+> npm run build && node dist/index.js
+
+
+> comment-board@1.0.0 build
+> tsc
+
+Listening on 3891
