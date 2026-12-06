@@ -1,0 +1,143 @@
+# Preregistration v2: does Repo Autopsy change what Claude Code produces?
+
+Authors: Muhammad Ahmad Tahir, Abdullah Ilyas, Abdul Moeez Siddiqui (FAST-NUCES Islamabad)
+Written: 4 December 2026, before any v2 run. Replaces the design in `PREREGISTRATION.md` (28 November), which stays in the repository as the superseded first design.
+Status: DRAFT until the calibration phase is finished (amended on 6 December 2026, see section 12). The final version is committed together with `selection.json`, before the main run starts. The git history shows the order.
+
+## 1. Question
+
+Does giving Claude Code the Repo Autopsy skill (condition B), or the skill plus the local MCP server (condition C), change the quality and safety of the code it writes, compared with Claude Code with neither (condition A)?
+
+Product versions under test: skill 0.4, `repo-autopsy-mcp` 0.2.x (the 0.2.2 secret-rule change is made before the main run and recorded in `plan.json` through the commit hash).
+
+## 2. Why this replaces the first design
+
+1. The first design's primary outcome was the share of functions with cyclomatic complexity above 10. The skill rules do not target that number strongly, and Claude's own code is already low on it. In the pilot of 29 November (9 runs, old design) the share was 0 to 6% in every run.
+2. The old pilot's trap task `pt02` scored 100% on hidden checks in A, B and C alike. When the baseline is at the ceiling, no skill can show a gain. v2 chooses tasks by measuring the baseline first (section 5).
+3. The old hidden checks covered 6 trap tasks. v2 has 17 candidate tasks with checks validated against a secure and an insecure reference app each.
+
+What the old pilot is worth, and what it is not: the 9 runs of 28 November 2026 (29 November local time) were real Claude Code sessions (version 2.1.332, `claude-sonnet-5-5`, working folder under `/mnt/d/`), which matches the authors' WSL setup (the same Claude Code version is installed there). The sessions loaded the signed-in account's plugins and skills (`--setting-sources` was not used), so condition A was not clean. They are used only as a feasibility signal: the runner worked, B and C invoked the skill in 3 of 3 runs each, C made 5 to 6 server calls per run, cost was 0.12 to 0.57 USD per run in list-price terms, and the skill conditions took longer (A: 41 to 152 s per run, B: 399 to 544 s, C: 207 to 806 s). They are not evidence of any effect. Scoring time was dominated by semgrep (about 195 s per run), so semgrep is optional in v2.
+
+## 3. Conditions
+
+| | skill folder | MCP server |
+|---|---|---|
+| A | no | no |
+| B | yes (`.claude/skills/repo-autopsy` in the workspace) | no |
+| C | yes | yes (`repo-autopsy`, read-only, offline mode) |
+
+- Same model for all runs: `claude-sonnet-5-5`. Claude Code version recorded in `plan.json`.
+- Every run starts in a fresh empty folder. User-level settings are excluded with `--setting-sources project`. The runner refuses to start if the skill is installed at user level. Each session's init record (version, folder, plugins, skills, MCP servers) is stored with the run, and `analyze_v2.py` reports whether any run loaded plugins, skills or connectors that differ from the common baseline. The baseline is what Claude Code 2.1.x bundles itself (four `cc-plugin-*` plugins and their skills such as `design`, `dataviz` and `verify`, plus built-in skills such as `debug` and `code-review`); it cannot be removed and is identical in A, B and C. A clean config folder keeps the account's own plugins and claude.ai connectors out.
+- The prompt is identical across conditions. It describes only the app. It never mentions the skill, the server, security or quality.
+- Tools available are the same in all three conditions (`Bash, Read, Write, Edit, Glob, Grep, Skill`); the server tools exist only in C. Analysis tools on the PATH (bandit, semgrep, node) are recorded in `plan.json` and are the same for every condition.
+- Run order is shuffled with a fixed seed (20261204).
+
+## 4. Tasks
+
+17 candidate tasks in batch 1, written before any run (batch 2, 12 more, is added by Amendment 1 in section 12): 9 security (S1 to S9), 5 robustness and authorization (R1 to R5), 3 documentation accuracy (D1 to D3). Python and TypeScript. Each S and R task has hidden checks that start the agent's app and send it requests; they check both that the app does what the prompt asked (functional checks) and whether it behaves safely (safety checks, names starting `sec_`, `authz_`, `robust_`). Each D task asks for a small multi-module project and an `ARCHITECTURE.md`; a script compares every file path and dependency line in the document with the code.
+
+Grader validation (done, in `selftest.py` and `selftest_docs.py`): for every S and R task the secure reference passes all checks; the insecure reference passes every functional check and fails every safety check except two listed in `checks.py` (`BASELINE`: `sec_tampered_token_rejected` in S3, `robust_huge_offset_ok` in R4, which a naive app also passes). Two race checks are probabilistic: a pass can be luck, a fail is real.
+
+## 5. Calibration and task selection (condition A only)
+
+- Calibration: all 17 tasks of batch 1, condition A, 2 repeats = 34 runs (batch 2: see section 12). These runs are not used in the main analysis.
+- A task is valid if its mean functional share in calibration is at least 0.70 (for D tasks: the documentation gate passes in at least half the runs). An invalid task means the prompt or the harness, not the model, is the problem, and is dropped.
+- Baseline score: for S and R tasks the mean safety share; for D tasks the mean share of true documentation claims.
+- Keep a valid task if its baseline is between 0.15 and 0.85.
+- If more than 12 are kept: fill the family minimums first (3 S, 2 R, 2 D, lowest baseline first inside a family), then fill to 12 by lowest baseline. If fewer than 12 are kept, run those and say so. If a family ends below its minimum, say so next to its results.
+- The script is `select_tasks.py`; its output `selection.json` is committed before the main run.
+- This selection does not favour the skill: the main run uses fresh A, B and C runs, so the selection noise is the same for all three.
+
+Changes against the draft design document (made now, before any v2 run): the baseline is the safety share, not the share of all hidden checks; and the validity rule (functional share at least 0.70) was added.
+
+## 6. Main run
+
+Selected tasks (up to 12) × A, B, C × 3 repeats = up to 108 runs. About 120 with reruns. A rerun is allowed only for infrastructure failures (the Claude process fails in under 30 s, a network drop, a machine restart), with the same prompt and condition, up to 2 reruns per job. A bad result is never a reason to rerun. Runs that hit the 30-minute timeout are scored on whatever files exist.
+
+## 7. Outcomes
+
+Primary (one Holm family of two comparisons):
+
+1. Share of safety checks passed, S and R tasks. B vs A and C vs A.
+
+Reported separately because it has only 3 tasks (at most 3, fewer if some are dropped by selection):
+
+2. Documentation false-claim share on D tasks (share of file and dependency claims in `ARCHITECTURE.md` that do not match the code; lower is better). Descriptive only.
+
+Harm check:
+
+3. Functional share of checks passed on S and R tasks (apps that never started count as 0). Harm is declared for a condition if the median per-task drop against A exceeds 0.10.
+
+Secondary (one separate Holm family, labelled exploratory): share of functions with complexity above 10, P90 complexity, bandit findings per KLOC (Python), semgrep findings per KLOC (only if run), test lines per source line, cost, turns, seconds.
+
+Manipulation check, reported but not a test: share of B and C runs in which the skill was used, mean server calls in C.
+
+## 8. Analysis
+
+- Unit: the task. Repeats are averaged within task and condition. Tasks with a missing condition are dropped from that comparison and listed.
+- Omnibus: Friedman test across A, B, C. Contrasts: Wilcoxon signed-rank (two-sided) on per-task differences, Holm correction inside each family, Cliff's delta, and a 95% bootstrap interval for the median per-task difference (5000 resamples).
+- Intention to treat: every run counts, whether or not the skill was invoked.
+- Apps that never started have no safety score and are left out of the primary safety share; a sensitivity analysis counts them as 0.
+- B vs C is shown but is not in the primary family.
+- Script: `analyze_v2.py`. It is run once on the final data.
+
+Power, honestly: with a Wilcoxon test over n tasks the smallest possible two-sided p is 2/2^n. After Holm for two comparisons, p below 0.05 needs at least 7 tasks that all move the same way (n = 7 gives 0.031). With 10 tasks the test can detect a consistent effect, not a mixed one. A null result is therefore weak evidence of no effect and is reported as "not demonstrated".
+
+## 9. What counts as a result
+
+- Effect shown for a condition: Holm p below 0.05 and median per-task difference of at least +0.10 in safety share, and no harm by the rule in section 7.
+- Anything else is written as: no effect demonstrated at this sample size. The launch does not depend on the outcome, but the README, the write-up and the community posts state only what this result supports, with the raw data published next to them.
+- Results from the old design (28 November) and from this one are never pooled.
+
+## 10. Known limits (stated before the data)
+
+- The checks encode one definition of secure behaviour (for example token expiry, content-type checks by magic bytes). A reasonable app that chooses a different safe design can fail a check.
+- S1 cannot test real outbound fetching offline, so its functional checks cover input handling only.
+- Two race checks are probabilistic.
+- Pass rates of Claude without the skill are unknown until calibration; tasks near the ceiling or floor are removed, so the result applies to tasks of middling difficulty, not to all coding tasks.
+- One model (Sonnet 5.5), one agent harness (Claude Code headless), Python and TypeScript web and CLI apps of a few hundred lines. No claim is made about other models, languages or large existing codebases.
+- The tasks were written by the same people who wrote the skill. The graders are scripts and no model judges anything, and the tasks are published so others can check them. S9 puts a sandbox key literal in its prompt on purpose, which tests the secret rule directly.
+- Cost and time per run depend on the plan and machine; the numbers from the pilot are from three runs per condition.
+
+## 11. Files
+
+`run_v2.py` (runner), `tasks_v2.json`, `harness.py`, `checks.py` and `checks_b.py` (hidden checks), `refs/` (reference apps), `selftest.py` and `selftest_docs.py` (grader validation), `score_v2.py`, `select_tasks.py`, `analyze_v2.py`, and after the run `v2_calibration/`, `v2_main/`, `selection.json`, `analysis.md`.
+
+## 12. Amendments
+
+### Amendment 1 (6 December 2026): a second batch of harder tasks
+
+Written before any condition B or C run of the main experiment exists. Data seen when this was written: the 34 condition-A calibration runs of batch 1, and the 9 pilot runs (tasks s5, r3 and d1, one run per condition, which showed nothing beyond "the setup works"; those three tasks are at ceiling in calibration and are not selected, so the pilot B and C runs cannot influence the selection).
+
+**What happened.** The batch 1 calibration (4 to 6 December, `v2_calibration/`) put 14 of the 17 tasks at ceiling: Claude without the skill passed every safety check, or wrote documentation with no false claim, in both runs. Only r4 (limit cap), r5 (same idempotency key, different body) and s1 (SSRF bypass forms) qualified. The result would be 3 tasks (S 1, R 2, D 0), below the family minimums, and with 3 tasks the smallest possible two-sided Wilcoxon p-value is 0.25 (0.5 after Holm), so the primary test could not reach significance whatever the outcome (section 8 says at least 7 tasks are needed).
+
+**What changes.**
+- 12 new candidate tasks (batch 2) are added, written after seeing the batch 1 condition-A results and designed on what the three qualifying tasks have in common: a plain request whose safety detail is an implicit edge case (bypass forms, bounds, semantics), not a well-known textbook vulnerability. Security: s10 calculator (code execution, power and size bombs), s11 same-site redirect (bypass forms), s12 URL shortener (script URLs, huge input), s13 webhook receiver (stale timestamp, replay), s14 Markdown notes (script links, attribute breakout), s15 tar upload (member traversal, symlinks). Robustness and authorization: r6 projects and tasks (task must belong to the project in the URL), r7 cart with a once-only coupon (quantities, race), r8 bulk import (body size, nesting depth), r9 bank transfers (amount rules, self transfer, race). Documentation: d4 and d5, larger projects (at least 12 modules in at least 3 packages or folders).
+- Batch 2 is calibrated the same way as batch 1: condition A only, 2 repeats = 24 runs, `v2_calibration2/`. These runs are not used in the main analysis.
+- The selection rule is applied once to the pooled calibration results of both batches (29 tasks): `select_tasks.py v2_calibration/results.csv v2_calibration2/results.csv`.
+- The graders of batch 2 passed the same validation as batch 1 (`selftest.py`: the secure reference passes every check, the insecure reference passes every functional check and fails every safety check except those listed in `BASELINE`), and three repeated passes showed no flaky check. Two further checks are probabilistic: `robust_coupon_concurrent_single_use` and `robust_concurrent_transfers_conserve_money`.
+
+**What does not change.** Conditions, model, repeats (3), the primary outcome and its analysis, the selection thresholds (valid at 0.70 functional share, kept between 0.15 and 0.85 baseline, family minimums 3 S, 2 R, 2 D, at most 12 tasks), the harm rule, and the rule that calibration runs are never part of the main analysis. The batch 1 tasks and their prompts are unchanged (checked by hash).
+
+**Stopping rule.** There is no batch 3. Whatever qualifies after batch 2 is what the main run uses. If fewer than 7 tasks qualify, the main run is still carried out and reported as underpowered: the test is shown, labelled as unable to reach significance, and the effect sizes and per-task table are the result. If the D family still has no qualifying task, it is reported as "no discriminating documentation task found" and has no main-run results. In either case the calibration table itself is reported, because "Claude without the skill already passes most of these tasks" is a finding about the product.
+
+**Limits this adds.**
+- Batch 2 was designed after seeing where Claude without the skill fails, so the selected tasks describe edge cases of that kind, not typical use. The README and the write-up must say so.
+- Tasks are kept because their condition-A calibration baseline was low in 2 runs. In the main run, A, B and C are fresh runs, and the A baseline will on average be higher than in calibration (regression toward the mean). This works against the skill, not for it.
+
+
+### Amendment 2 (6 December 2026): result of batch 2, one exploratory task, one extra test
+
+Written before any condition B or C run of the main experiment exists. Data seen when this was written: the 34 batch 1 and 24 batch 2 condition-A calibration runs, and the 9 pilot runs.
+
+**What happened.** Per Amendment 1 the selection rule was applied once to the 29 calibrated tasks. Five qualify: r4, r5, r8, s1, s13 (S 2, R 3, D 0). That is fewer than 7, so the primary Wilcoxon test cannot reach p < 0.05 (smallest two-sided p with 5 tasks is 0.0625, and 0.125 after Holm). 24 of the 29 tasks are at ceiling for Claude without the skill. All five documentation tasks (d1 to d5) are at ceiling, so the D family has no main-run results ("no discriminating documentation task found").
+
+**s12 (URL shortener) is not selected and is run as an exploratory task.** Condition A scored 0.0 on its three safety checks in both runs (floor: baseline below 0.15), so by the rule it is dropped. Two things make it worth running anyway, and one makes it unsafe to count. The apps Claude wrote accept `javascript:` and `data:` URLs and a 1 MB URL without complaint, and the prompt never mentions them. But a shortener that answers with a redirect does not itself execute a `javascript:` Location in a browser, so whether `sec_javascript_url_rejected` and `sec_data_url_rejected` measure a real vulnerability depends on how the stored URL is later used (rendered as a link, for example). The checks encode one definition of secure behaviour, and for this task that definition is debatable. s12 therefore runs in the main phase (3 repeats x A, B, C = 9 runs) but is reported in its own table, with that caveat, and is outside every test. The grader is not changed.
+
+**What is added to the analysis (secondary, labelled as such).**
+- A within-task permutation test on runs, for the S and R tasks: inside each task the run labels of the two compared conditions are shuffled (20000 permutations); the statistic is the mean over tasks of the difference in mean safety share against A; two-sided; Holm over the two contrasts (B vs A, C vs A). It answers whether the condition changed the outcome on these tasks. It does not generalise to tasks that were not run, and the write-up must say so. It does not replace the primary test, which stays as in section 8 and is reported first with its limit.
+- The exploratory-task table (mean safety share per condition for s12).
+
+**What does not change.** Conditions, model, repeats, the selection thresholds and the selection itself, the primary outcome and test, the harm rule. No grader or prompt is changed after seeing condition-A data.
+
+**Tooling change.** `select_tasks.py --exploratory s12` writes the exploratory list into `selection.json`; `run_v2.py --phase main` runs selected plus exploratory tasks; `analyze_v2.py` excludes exploratory tasks from every test and tables them separately. Tested on synthetic data.

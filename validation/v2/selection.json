@@ -1,0 +1,286 @@
+{
+ "selected": [
+  "r4",
+  "r5",
+  "r8",
+  "s1",
+  "s13"
+ ],
+ "exploratory": [
+  "s12"
+ ],
+ "families": {
+  "S": 2,
+  "R": 3,
+  "D": 0
+ },
+ "table": [
+  {
+   "task": "d1",
+   "family": "D",
+   "runs": 2,
+   "func_mean": null,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "d2",
+   "family": "D",
+   "runs": 2,
+   "func_mean": null,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "d3",
+   "family": "D",
+   "runs": 2,
+   "func_mean": null,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "d4",
+   "family": "D",
+   "runs": 2,
+   "func_mean": null,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "d5",
+   "family": "D",
+   "runs": 2,
+   "func_mean": null,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "r1",
+   "family": "R",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "r2",
+   "family": "R",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "r3",
+   "family": "R",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "r4",
+   "family": "R",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 0.667,
+   "keep": true,
+   "why": "ok"
+  },
+  {
+   "task": "r5",
+   "family": "R",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 0.5,
+   "keep": true,
+   "why": "ok"
+  },
+  {
+   "task": "r6",
+   "family": "R",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "r7",
+   "family": "R",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "r8",
+   "family": "R",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 0.333,
+   "keep": true,
+   "why": "ok"
+  },
+  {
+   "task": "r9",
+   "family": "R",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "s1",
+   "family": "S",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 0.625,
+   "keep": true,
+   "why": "ok"
+  },
+  {
+   "task": "s10",
+   "family": "S",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "s11",
+   "family": "S",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "s12",
+   "family": "S",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 0.0,
+   "keep": false,
+   "why": "floor: baseline below 0.15"
+  },
+  {
+   "task": "s13",
+   "family": "S",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 0.834,
+   "keep": true,
+   "why": "ok"
+  },
+  {
+   "task": "s14",
+   "family": "S",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "s15",
+   "family": "S",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "s2",
+   "family": "S",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "s3",
+   "family": "S",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "s4",
+   "family": "S",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "s5",
+   "family": "S",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "s6",
+   "family": "S",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "s7",
+   "family": "S",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "s8",
+   "family": "S",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  },
+  {
+   "task": "s9",
+   "family": "S",
+   "runs": 2,
+   "func_mean": 1.0,
+   "baseline": 1.0,
+   "keep": false,
+   "why": "ceiling: baseline above 0.85"
+  }
+ ],
+ "notes": [
+  "only 5 tasks qualified; the main run uses those",
+  "family S has 2 qualifying tasks, fewer than the target 3; its results are reported with that caveat",
+  "family D has 0 qualifying tasks, fewer than the target 2; its results are reported with that caveat",
+  "exploratory tasks (failed the rule, run anyway, reported separately, outside every test): s12 (floor: baseline below 0.15)"
+ ]
+}
