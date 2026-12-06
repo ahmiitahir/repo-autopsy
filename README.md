@@ -79,4 +79,4 @@ A v0.5 would change the skill so it asks for the server check before code is wri
 
 ## Authors and license
 
-Muhammad Ahmad Tahir, Abdullah Ilyas and Abdul Moeez Siddiqui, FAST-NUCES Islamabad. See `LICENSE`.
+Muhammad Ahmad Tahir, FAST-NUCES Islamabad. See `LICENSE`.
