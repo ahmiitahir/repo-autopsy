@@ -11,7 +11,12 @@ A Claude Code skill and a local, read-only MCP server that help Claude write and
 | `skill/` | The skill (version 0.5): `SKILL.md` plus reference files on structure, testing, security, secrets, dependencies and how to describe an architecture honestly. Each rule carries a strength label. |
 | `mcp-server/` | `repo-autopsy-mcp` (0.2.3), a read-only MCP server with 7 tools: complexity, import cycles, security patterns, secrets, dependencies, architecture-claim checks, and a one-call `quality_report`. |
 | `evidence/` | The study tables and `rules.csv` behind the rules. |
+| `docs/` | Tester guide, feedback form, and the project story (what was done, with the counts) |
 | `validation/` | The experiment that tests whether the skill and server change what Claude writes: preregistration, graders, task list, raw results, analysis. |
+
+## Try it
+
+Testers: start with `docs/TESTER_GUIDE.md` (about 15 minutes, no AI tool needed for the first parts) and send feedback with `docs/FEEDBACK_FORM.md`. To see what the project is and how much work stands behind the numbers, read `docs/PROJECT_STORY.md`. To run the checks on a folder without any AI client: `python mcp-server/scripts/try_it.py <folder> --offline`.
 
 ## Install
 

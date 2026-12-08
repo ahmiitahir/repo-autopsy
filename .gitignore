@@ -14,3 +14,8 @@ dist/
 
 # smoke test output (contains local paths)
 smoke_results.json
+
+# raw run folders (transcripts contain local paths) and logs
+validation/**/runs/
+validation/pilot/
+*.log
