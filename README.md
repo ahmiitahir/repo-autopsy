@@ -1,6 +1,6 @@
 # Repo Autopsy
 
-A Claude Code skill and a local, read-only MCP server that help Claude write and check Python, TypeScript and JavaScript code. The rules and checks come from a matched study of 144 pairs of LLM-signal and human repositories.
+A Claude Code skill and a local, read-only MCP server that help Claude write and check Python, TypeScript and JavaScript code. Most rules come from a matched study of 144 pairs of LLM-signal and human repositories; the others come from an experiment on how Claude describes an architecture, or are standard practice. Every rule says which.
 
 **Status: early, free, and measured.** The numbers below are from my own experiments. They are small. The first experiment found no detectable effect. A second one, on new tasks, found that the skill removed one specific kind of mistake (server-side requests to a user-supplied URL) and that the server added nothing on top of the skill. Please read "What the measurements show" and "Known limits of the experiment" before you decide whether this is useful to you.
 
@@ -10,7 +10,7 @@ A Claude Code skill and a local, read-only MCP server that help Claude write and
 |---|---|
 | `skill/` | The skill (version 0.5): `SKILL.md` plus reference files on structure, testing, security, secrets, dependencies and how to describe an architecture honestly. Each rule carries a strength label. |
 | `mcp-server/` | `repo-autopsy-mcp` (0.2.3), a read-only MCP server with 7 tools: complexity, import cycles, security patterns, secrets, dependencies, architecture-claim checks, and a one-call `quality_report`. |
-| `evidence/` | The study tables and `rules.csv` behind the rules. |
+| `evidence/` | The study tables behind the rules, and a copy of `rules.csv`. The canonical rule list is `skill/rules.csv`. |
 | `docs/` | Tester guide, feedback form, and the project story (what was done, with the counts) |
 | `validation/` | The experiment that tests whether the skill and server change what Claude writes: preregistration, graders, task list, raw results, analysis. |
 
@@ -41,7 +41,7 @@ The server reads files on your machine and returns JSON. Your code is not upload
 
 I tested whether the skill (condition B) and the skill plus server (condition C) make Claude write safer code than Claude with neither (condition A). The plans were fixed in `validation/PREREGISTRATION_v2.md` before each run, with dated amendments (the last two, 4 and 4b, belong to step 3). Raw results are in `validation/v2/`. Model: Claude Sonnet 5.5 in Claude Code, one harness, one model.
 
-**Step 1, calibration (29 tasks, condition A only, 2 runs each).** Without the skill, Claude already did well on most of what I asked. On 23 of 29 tasks it scored above 0.85 on the safety checks, nearly all of them at 1.0. One task (s12, a URL shortener) was at the floor. Only 5 tasks left room for improvement: r4, r5, r8, s1 and s13. All 5 documentation tasks were at ceiling, so I have no result on whether the skill helps with documentation.
+**Step 1, calibration (29 tasks, condition A only, 2 runs each).** Without the skill, Claude already did well on most of what I asked. Of the 24 tasks that carry safety checks, 18 scored 1.0 and six scored lower: s13 0.83, r4 0.67, s1 0.63, r5 0.50, r8 0.33 and s12 0.00 (a URL shortener, at the floor). I took five of those six into the main run and left s12 as exploratory. The 5 documentation tasks have no safety checks; on their own measure they were at ceiling (false-claim share 0.002), so I have no result on whether the skill helps with documentation.
 
 **Step 2, main run (5 tasks, A, B and C, 3 runs each, plus s12 as an exploratory task).** Share of safety checks passed, mean over 3 runs:
 
@@ -56,7 +56,7 @@ I tested whether the skill (condition B) and the skill plus server (condition C)
 - **Primary test:** no detectable difference. B vs A and C vs A both give Holm-adjusted p = 1.0. With only 5 tasks the smallest p-value the test can produce is 0.0625, so it could not have reached significance whatever the outcome.
 - **One task moved:** on s1 the apps built with the skill passed all SSRF checks in 3 of 3 runs, against 0 of 3 without it. That is one task, 9 runs, looked at after the fact. Treat it as a lead, not a result.
 - **Three tasks cannot show anything:** r4, r5 and r8 score the same in every condition. Their checks encode rules the prompts do not state (a cap of 500 items, a 30 MB body limit, and for r5 a check that contradicts the prompt itself). A test of the graders (a CARBON assessment) found this, and the preregistration records the grader fix (Amendment 3).
-- **The tools were rarely used.** The skill was invoked in 47% of B runs and 13% of C runs, and only 13% of C runs called any server tool. The result is the effect of offering them, not of following them. (Version 0.5, below, changed the skill to fix this; it was invoked in every run there.)
+- **The tools were rarely used.** Over the five preregistered tasks the skill was invoked in 47% of B runs (7 of 15) and 13% of C runs (2 of 15), and only those two C runs called any server tool. Counting the exploratory s12 as well: 39% and 11%. The result is the effect of offering them, not of following them. (Version 0.5, below, changed the skill to fix this; it was invoked in every run there.)
 - **No harm:** functional checks passed in every run in every condition.
 - **s12 (exploratory, outside every test):** 0.44 / 0.44 / 0.67.
 

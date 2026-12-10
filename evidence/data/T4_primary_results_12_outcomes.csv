@@ -1,0 +1,13 @@
+outcome,test,n_pairs,vibe,human,effect,p,p_holm,significant_holm_05
+Complexity: 90th-percentile cyclomatic,Wilcoxon signed-rank,144,5 (median),4 (median),"Cliff's d = 0.37 [0.25, 0.50]",< .001,< .001,True
+Share of functions with CC > 10,Wilcoxon signed-rank,144,0.0314 (median),0.0106 (median),"Cliff's d = 0.46 [0.34, 0.58]",< .001,< .001,True
+Duplicated source lines (%),Wilcoxon signed-rank,144,3.14 (median),5.19 (median),"Cliff's d = -0.23 [-0.36, -0.10]",.002,.011,True
+Files in import cycles (%),Wilcoxon signed-rank,144,0 (median),0 (median),"Cliff's d = -0.20 [-0.31, -0.09]",< .001,< .001,True
+Test-to-source LOC ratio,Wilcoxon signed-rank,144,0.159 (median),0.0055 (median),"Cliff's d = 0.25 [0.12, 0.38]",< .001,< .001,True
+Static-analysis findings per KLOC,Wilcoxon signed-rank,144,0.246 (median),0.461 (median),"Cliff's d = -0.09 [-0.22, 0.05]",.174,.696,False
+Security findings per KLOC,Wilcoxon signed-rank,144,0.246 (median),0.437 (median),"Cliff's d = -0.08 [-0.21, 0.05]",.200,.696,False
+Has any test files,McNemar exact,144,69.4%,69.4%,discordant pairs: 0 vibe-only / 0 human-only,1.000,1.000,False
+Secret in git history (raw scan),McNemar exact,144,31.2%,43.8%,discordant pairs: 26 vibe-only / 44 human-only,.041,.207,False
+Secret in latest tree (raw scan),McNemar exact,144,25.7%,25.0%,discordant pairs: 28 vibe-only / 27 human-only,1.000,1.000,False
+Has a known-vulnerable dependency,McNemar exact,97,87.6%,97.9%,discordant pairs: 2 vibe-only / 12 human-only,.013,.078,False
+Has a high-severity (CVSS>=7) dependency,McNemar exact,97,81.4%,97.9%,discordant pairs: 2 vibe-only / 18 human-only,< .001,.003,True

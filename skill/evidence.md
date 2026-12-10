@@ -5,8 +5,8 @@ Source studies: (1) matched study of 144 pairs of LLM-signal and human repositor
 | Rule area | Result | Strength |
 |---|---|---|
 | Complexity | Share of functions above CC 10: d 0.46; P90 CC: d 0.37 (Holm p<.001); holds after size adjustment | Holm-significant |
-| Import cycles | Human repos had more files in cycles (d -0.20, Holm p<.001) | Holm-significant |
-| Duplication | Human repos had more duplicated lines (d -0.23, Holm p .011) | Holm-significant |
+| Import cycles | Human repos had more files in cycles (d -0.20, Holm p<.001); holds in JS/TS pairs and Tier A repos, not in Python pairs alone (p .249) | Holm-significant |
+| Duplication | Human repos had more duplicated lines (d -0.23, Holm p .011 over all 144 pairs) but the gap is not significant in any subset (JS/TS .211, Python .104, Tier A repos only 1.000) | Weak lead; keep the rule as standard practice |
 | Tests | LLM-signal repos had higher test ratio (d 0.25, Holm p<.001); 31% of repos have no tests | Holm-significant |
 | Log and format strings (JS) | 28 pairs LLM-signal only vs 0 (Holm p 1e-7) | Holm-significant, low severity |
 | DRF throttling | 14 human repos lacking vs 0 (Holm p .002) | Holm-significant |

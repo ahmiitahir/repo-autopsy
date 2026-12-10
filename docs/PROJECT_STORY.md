@@ -7,7 +7,7 @@ This page tells the story of the project in plain language, with the counts, so 
 The project began as a research study of code written with and without large language models: "GitHub Repo Autopsy", and two linked papers, written with co-authors (Abdullah Ilyas and Abdul Moeez Siddiqui). The main data:
 
 - a matched comparison of 144 pairs of repositories, 288 in total: one repository with signs of LLM involvement and one human-written, matched by language and size, in Python and in JavaScript or TypeScript;
-- an experiment on how Claude describes the architecture of a codebase, with 166 assessments at five levels of prompt detail.
+- an experiment on how Claude describes the architecture of a codebase, with 166 assessments of 26 repositories: 90 across five levels of prompt detail, 36 repeat runs at the lowest and highest level, and 40 on repositories carrying an LLM signal.
 
 From these came a list of rules and checks, each with a strength label: Holm-significant after size adjustment, an uncorrected lead, or plain standard practice. The observational design means the rules are signals, not proof that they prevent bugs.
 
@@ -16,7 +16,7 @@ From these came a list of rules and checks, each with a strength label: Holm-sig
 Two things were built from the rules:
 
 - **A skill for Claude Code** (`skill/`): a `SKILL.md` that tells Claude how to plan, write, test and check code, plus reference files on structure, testing, security, secrets, dependencies and how to describe an architecture honestly. It went through five versions, 0.1 to 0.5.
-- **A read-only MCP server** (`mcp-server/`, package `repo-autopsy-mcp`): seven tools that Claude, or any MCP client, can call: complexity, import cycles, security patterns, secrets, dependencies, a check of architecture claims, and a one-call `quality_report`. It went through nine releases, 0.1.0 to 0.2.3, and has 255 automated tests. It started life under the name RepoGuard and was renamed in 0.2.0.
+- **A read-only MCP server** (`mcp-server/`, package `repo-autopsy-mcp`): seven tools that Claude, or any MCP client, can call: complexity, import cycles, security patterns, secrets, dependencies, a check of architecture claims, and a one-call `quality_report`. It went through nine versions, 0.1.0 to 0.2.3, and has 255 automated tests. It started life under the name RepoGuard and was renamed in 0.2.0.
 
 The server itself was checked by an AI testing assistant (the CARBON plugin) in two rounds. Those rounds found real bugs, for example a lock file of the wrong shape that crashed a tool, a named pipe in a project that hung every tool, and a failed gitleaks run that returned an empty list that looked like a clean history. They were fixed in 0.1.3 and 0.2.1. The same assistant tested the experiment's graders and found that one task's check contradicted its own prompt, which led to Amendment 3 below.
 
