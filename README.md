@@ -9,7 +9,7 @@ A Claude Code skill and a local, read-only MCP server that help Claude write and
 | Folder | What it is |
 |---|---|
 | `skill/` | The skill (version 0.5): `SKILL.md` plus reference files on structure, testing, security, secrets, dependencies and how to describe an architecture honestly. Each rule carries a strength label. |
-| `mcp-server/` | `repo-autopsy-mcp` (0.2.3), a read-only MCP server with 7 tools: complexity, import cycles, security patterns, secrets, dependencies, architecture-claim checks, and a one-call `quality_report`. |
+| `mcp-server/` | `repo-autopsy-mcp` (0.2.4), a read-only MCP server with 7 tools: complexity, import cycles, security patterns, secrets, dependencies, architecture-claim checks, and a one-call `quality_report`. |
 | `evidence/` | The study tables behind the rules, and a copy of `rules.csv`. The canonical rule list is `skill/rules.csv`. |
 | `docs/` | Tester guide, feedback form, and the project story (what was done, with the counts) |
 | `validation/` | The experiment that tests whether the skill and server change what Claude writes: preregistration, graders, task list, raw results, analysis. |
@@ -83,10 +83,14 @@ Cost of the 54 main runs: $3.27.
 - **No harm** to functional checks, and **more work:** cost per run (median over tasks) $0.065 (A), $0.10 (B), $0.13 (C); turns per run 3.7, 7.3, 8.8.
 - Full output: `validation/RESULTS_v05_heldout.md`. Cost of the 72 runs: $7.24 (API-equivalent).
 
+## How noisy it is on code it has never seen
+
+Measured after version 0.2.4, on code outside the study corpus. Eight well-known third-party projects (django-rest-framework, docker-py, fastapi, flask, huggingface_hub, python-telegram-bot, scrapy, sentry-python), 791,522 source lines: **12 findings, 0.015 per KLOC**, every one a correct hit on the rule as written. Seventeen application projects, 109,792 lines: **19 findings**. The same code produced 36 and 34 findings before 0.2.4, and reading all of those by hand, none of the removed findings was a real defect. The per-project numbers and what each remaining finding is are in `mcp-server/README.md`. This measures how often the scanner speaks when it should stay quiet; it does not measure how much of what it misses matters.
+
 ## What it does not do
 
 - It does not prove your code is secure or correct. Security checks are pattern matches, not data-flow analysis, and they over-report.
-- It finds some, not all, server-side requests to a user-supplied URL. Version 0.2.3 flags `requests`, `httpx`, `aiohttp`, `urllib`, `fetch`, `axios` and `got` calls with a non-literal URL, and stays quiet in files that mention an address check, so it cannot tell a partial guard from a complete one. On the nine apps from task s1 it reported one of the four vulnerable apps as medium and one more as low, missed two, and said nothing on the five apps that passed every check. That is little evidence, and it is the same set that shaped the rule.
+- It finds some, not all, server-side requests to a user-supplied URL. Since version 0.2.4 it reports only a URL that traces to request data, because the wider check was noise: on 901,314 lines of code outside the study it produced 17 findings of that kind and not one was a real SSRF. It still cannot tell a partial address check from a complete one, it misses a path or URL built from request data in some shapes, and in JavaScript it looks only at files that name their framework. On the nine apps from task s1 it reported one of the four vulnerable apps as medium and one more as low, missed two, and said nothing on the five apps that passed every check. That is little evidence, and it is the same set that shaped the rule.
 - The secret rule skips lines longer than 1000 characters and values without quotes, apart from `.env` files, which are checked at file level.
 - It does not change your code. Every tool is read-only.
 - It does not show that the skill improves code in general. The study behind the rules is observational, and the experiment above is small.

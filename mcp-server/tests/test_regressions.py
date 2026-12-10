@@ -288,7 +288,8 @@ def test_f7_shell_severity(tmp_path):
     '''
     w(tmp_path, "m.py", code)
     got = sorted((f["line"], f["severity"]) for f in security.scan(tmp_path, use_external=False)["findings"] if f["rule"] == "shell-true")
-    assert got == [(4, "low"), (5, "high"), (6, "low"), (7, "high")]
+    # 0.2.4: a fixed command string lets no outside input reach the shell, so it is no longer reported
+    assert got == [(5, "high"), (7, "high")]
 
 
 # F8: dependency inventory

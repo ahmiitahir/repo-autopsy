@@ -6,7 +6,7 @@ import os
 import re
 from pathlib import Path
 
-from .common import LANG_EXT, Skips, in_excluded_dir, is_offline, is_test, read, rel_to_root, run_tool, tool_failure_note, walk, which, EXCLUDE_DIRS
+from .common import LANG_EXT, Skips, in_excluded_dir, is_low_signal, is_offline, is_test, read, rel_to_root, run_tool, tool_failure_note, walk, which, EXCLUDE_DIRS
 
 STD = "standard practice"
 LEAD = "uncorrected lead"
@@ -21,6 +21,60 @@ URL_GUARD = re.compile(r"(?i)ipaddress|is_private|is_global|is_loopback|is_link_
 REQUEST_NAMES = {"request", "flask_request"}  # "req" is often a urllib Request object, so it does not count
 SSRF_FIX = ("Allow only http and https, resolve the host and refuse private, loopback, link-local and reserved addresses, "
             "do not follow redirects without checking each hop, and set a timeout and a size limit")
+
+
+SUPPRESS = re.compile(r"""#\s*(?:noqa|nosec)\b|//\s*eslint-disable|/\*\s*eslint-disable|#\s*pylint:\s*disable\s*=|#\s*repo-autopsy:\s*ignore""", re.I)
+
+
+def _suppressed(text, line):
+    """True when the finding's own line, or the line above it, carries a linter suppression comment (0.2.4).
+    Every linter honours these; reporting over them is what makes a scanner noisy."""
+    if not text or not line:
+        return False
+    rows = text.splitlines()
+    for i in (line - 1, line - 2):
+        if 0 <= i < len(rows) and SUPPRESS.search(rows[i]):
+            return True
+    return False
+
+
+ESCAPERS = {"escape", "conditional_escape", "escapejs", "urlencode", "quote", "quote_plus", "escape_html", "force_escape"}
+
+
+def _template_values(arg):
+    """The values interpolated into a string expression, or [arg] when it is not a template. None when the template itself is not constant."""
+    if isinstance(arg, ast.JoinedStr):
+        return [v.value for v in arg.values if isinstance(v, ast.FormattedValue)]
+    if isinstance(arg, ast.BinOp) and isinstance(arg.op, ast.Mod):
+        if not _const_str(arg.left):
+            return None
+        right = arg.right
+        return list(right.elts) if isinstance(right, ast.Tuple) else [right]
+    if isinstance(arg, ast.Call) and isinstance(arg.func, ast.Attribute) and arg.func.attr == "format":
+        if not _const_str(arg.func.value):
+            return None
+        return list(arg.args) + [k.value for k in arg.keywords]
+    return [arg]
+
+
+def _value_is_escaped(v):
+    """A constant, an escaping call, or a lookup in a literal table such as {True: 'true'}[flag]."""
+    if isinstance(v, ast.Constant):
+        return True
+    if isinstance(v, ast.Call) and (_name(v.func) or "").split(".")[-1] in ESCAPERS:
+        return True
+    return isinstance(v, ast.Subscript) and isinstance(v.value, ast.Dict)
+
+
+def _mark_safe_is_escaped(arg):
+    """True when every value reaching a mark_safe() argument is a constant or an escaping call (0.2.4).
+    mark_safe(escape(x)) and mark_safe('<b>%s</b>' % escape(x)) are the documented safe pattern."""
+    if arg is None:
+        return False
+    if isinstance(arg, ast.Constant):
+        return True
+    values = _template_values(arg)
+    return values is not None and all(_value_is_escaped(v) for v in values)
 
 
 def F(rule, rid, tier, sev, rel, line, msg, fix):
@@ -207,7 +261,7 @@ class _PyScan(ast.NodeVisitor):
             self.out.append(F("eval-exec", "X4", STD, "high", rel, n.lineno, f"{short} call", "Use json.loads or ast.literal_eval; avoid executing input"))
         if fn in {"pickle.loads", "pickle.load", "cPickle.loads"}:
             self.out.append(F("pickle-load", "X4", STD, "high", rel, n.lineno, "pickle load", "Do not unpickle untrusted data; use JSON"))
-        if short == "mark_safe":
+        if short == "mark_safe" and not _mark_safe_is_escaped(n.args[0] if n.args else None):
             self.out.append(F("mark-safe", "X4", STD, "medium", rel, n.lineno, "mark_safe disables escaping", "Escape user data; only mark constant strings safe"))
 
     def _check_shell(self, n, fn):
@@ -215,7 +269,7 @@ class _PyScan(ast.NodeVisitor):
         if not (fn == "os.system" or (fn.startswith("subprocess.") and shell_kw)):
             return
         if n.args and _const_str(n.args[0]):
-            self.out.append(F("shell-true", "X8", STD, "low", self.rel, n.lineno, "shell command with a fixed string (no input reaches it here)", "Prefer an argument list with shell=False"))
+            return   # 0.2.4: a fixed command string lets no outside input reach the shell, so there is nothing to fix
         else:
             self.out.append(F("shell-true", "X8", STD, "high", self.rel, n.lineno, "shell command execution through a shell", "Pass an argument list with shell=False"))
 
@@ -272,12 +326,10 @@ class _PyScan(ast.NodeVisitor):
         url = self._request_url(n)
         if url is None or self._fixed_url(url):
             return False
-        src = self._url_source(url)
-        if self._is_urllib(head) and src != "request":
-            return False
-        sev = {"request": "high", "parameter": "medium"}.get(src, "low")
-        where = {"request": "comes from request data", "parameter": "comes from a function parameter", "other": "is not fixed in the code"}[src]
-        self.out.append(F("ssrf-dynamic-url", "X-SSRF", STD, sev, self.rel, n.lineno, f"outgoing HTTP request to a URL that {where}, and the file has no address check", SSRF_FIX))
+        if self._url_source(url) != "request":
+            return False   # 0.2.4: a URL from a function parameter or a module constant is nearly always an API-client wrapper, not an SSRF
+        self.out.append(F("ssrf-dynamic-url", "X-SSRF", STD, "high", self.rel, n.lineno,
+                          "outgoing HTTP request to a URL that comes from request data, and the file has no address check", SSRF_FIX))
         return True
 
     def visit_Call(self, n):
@@ -412,14 +464,20 @@ def _js_ssrf(rel, text):
     return out
 
 
+HTML_LITERAL = re.compile(r"""\.innerHTML\s*=\s*(?:'[^'$]*'|"[^"$]*"|`[^`$]*`)\s*;?\s*$""")
+
+
 def scan_js(rel, text):
     out = []
     for i, line in enumerate(text.splitlines(), 1):
         if len(line) > 2000 or line.lstrip().startswith(("//", "*")):
             continue
         for rule, rid, tier, sev, rx, msg, fix in JS_RULES:
-            if rx.search(line):
-                out.append(F(rule, rid, tier, sev, rel, i, msg, fix))
+            if not rx.search(line):
+                continue
+            if rule == "html-injection" and HTML_LITERAL.search(line):
+                continue   # 0.2.4: a fixed string assigned to innerHTML inserts no outside data
+            out.append(F(rule, rid, tier, sev, rel, i, msg, fix))
     return out + _js_ssrf(rel, text)
 
 
@@ -447,11 +505,12 @@ def _semgrep_config(offline):
     return cfg, None
 
 
-def _keep(rel, include_tests):
-    return not in_excluded_dir(rel) and (include_tests or not is_test(rel))
+def _keep(rel, include_tests, include_docs=False):
+    return (not in_excluded_dir(rel) and (include_tests or not is_test(rel))
+            and (include_docs or not is_low_signal(rel)))
 
 
-def external(root, notes, use_external=True, offline=None, include_tests=False):
+def external(root, notes, use_external=True, offline=None, include_tests=False, include_docs=False):
     res = []
     if not use_external:
         return res
@@ -464,7 +523,7 @@ def external(root, notes, use_external=True, offline=None, include_tests=False):
             try:
                 for r in json.loads(o).get("results", []):
                     rel = rel_to_root(r["filename"], root)
-                    if _keep(rel, include_tests):
+                    if _keep(rel, include_tests, include_docs):
                         res.append(F("bandit:" + r["test_id"], "bandit", "tool", r["issue_severity"].lower(), rel, r["line_number"], r["issue_text"], "See Bandit docs for " + r["test_id"]))
             except (ValueError, TypeError, KeyError, AttributeError):
                 notes.append(f"bandit ran but its output could not be parsed (exit code {rc})")
@@ -482,7 +541,7 @@ def external(root, notes, use_external=True, offline=None, include_tests=False):
                 try:
                     for r in json.loads(o).get("results", []):
                         rel = rel_to_root(r["path"], root)
-                        if _keep(rel, include_tests):
+                        if _keep(rel, include_tests, include_docs):
                             res.append(F("semgrep:" + r["check_id"].split(".")[-1], "semgrep", "tool", r["extra"]["severity"].lower(), rel, r["start"]["line"], r["extra"]["message"][:200], "See rule documentation"))
                 except (ValueError, TypeError, KeyError, AttributeError):
                     notes.append(f"semgrep ran but its output could not be parsed (exit code {rc})")
@@ -491,13 +550,19 @@ def external(root, notes, use_external=True, offline=None, include_tests=False):
     return res
 
 
-def scan(root, use_external=True, include_tests=False, limit=200, offline=None):
+def scan(root, use_external=True, include_tests=False, limit=200, offline=None, include_docs=False, honour_suppressions=True):
     findings, notes = [], []
+    texts = {}
+    skipped_docs = 0
     skips = Skips()
     for p, rel in walk(root, set(LANG_EXT) | {".py"}, skips=skips):
         if not include_tests and is_test(rel):
             continue
+        if not include_docs and is_low_signal(rel):
+            skipped_docs += 1
+            continue
         text = read(p)
+        texts[rel] = text
         lang = LANG_EXT[p.suffix.lower()]
         if lang == "python":
             findings += scan_python(rel, text, notes)
@@ -506,7 +571,14 @@ def scan(root, use_external=True, include_tests=False, limit=200, offline=None):
         else:
             findings += scan_js(rel, text)
     notes += skips.notes()
-    findings += external(root, notes, use_external, offline=offline, include_tests=include_tests)
+    findings += external(root, notes, use_external, offline=offline, include_tests=include_tests, include_docs=include_docs)
+    if skipped_docs:
+        notes.append(f"{skipped_docs} file(s) in documentation, example, demo or benchmark folders, or minified, were not scanned (include_docs=True to scan them)")
+    if honour_suppressions:
+        kept = [f for f in findings if not _suppressed(texts.get(f["file"], ""), f.get("line"))]
+        if len(kept) != len(findings):
+            notes.append(f"{len(findings) - len(kept)} finding(s) on lines carrying a noqa, nosec, eslint-disable or pylint-disable comment were not reported (honour_suppressions=False to report them)")
+        findings = kept
     order = {"high": 0, "medium": 1, "low": 2}
     findings.sort(key=lambda f: (order.get(f["severity"], 3), f["file"], f["line"]))
     counts = {}

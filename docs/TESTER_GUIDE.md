@@ -44,7 +44,7 @@ Check it worked:
     pip install pytest
     pytest
 
-At the time of writing all 255 tests pass on my machine. If some fail on yours, copy the last 20 lines of the output into your feedback. That is a finding.
+At the time of writing all 271 tests pass on my machine. If some fail on yours, copy the last 20 lines of the output into your feedback. That is a finding.
 
 ## 3. Run it on one of your own projects (no AI needed)
 

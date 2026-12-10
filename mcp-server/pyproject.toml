@@ -1,6 +1,6 @@
 [project]
 name = "repo-autopsy-mcp"
-version = "0.2.3"
+version = "0.2.4"
 description = "Read-only MCP server that checks Python, TypeScript and JavaScript projects for complexity, import cycles, security patterns, secrets, dependencies and unsupported architecture claims."
 requires-python = ">=3.10"
 dependencies = ["mcp>=2.3"]

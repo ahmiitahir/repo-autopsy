@@ -16,7 +16,7 @@ From these came a list of rules and checks, each with a strength label: Holm-sig
 Two things were built from the rules:
 
 - **A skill for Claude Code** (`skill/`): a `SKILL.md` that tells Claude how to plan, write, test and check code, plus reference files on structure, testing, security, secrets, dependencies and how to describe an architecture honestly. It went through five versions, 0.1 to 0.5.
-- **A read-only MCP server** (`mcp-server/`, package `repo-autopsy-mcp`): seven tools that Claude, or any MCP client, can call: complexity, import cycles, security patterns, secrets, dependencies, a check of architecture claims, and a one-call `quality_report`. It went through nine versions, 0.1.0 to 0.2.3, and has 255 automated tests. It started life under the name RepoGuard and was renamed in 0.2.0.
+- **A read-only MCP server** (`mcp-server/`, package `repo-autopsy-mcp`): seven tools that Claude, or any MCP client, can call: complexity, import cycles, security patterns, secrets, dependencies, a check of architecture claims, and a one-call `quality_report`. It went through ten versions, 0.1.0 to 0.2.4, and has 271 automated tests. It started life under the name RepoGuard and was renamed in 0.2.0.
 
 The server itself was checked by an AI testing assistant (the CARBON plugin) in two rounds. Those rounds found real bugs, for example a lock file of the wrong shape that crashed a tool, a named pipe in a project that hung every tool, and a failed gitleaks run that returned an empty list that looked like a clean history. They were fixed in 0.1.3 and 0.2.1. The same assistant tested the experiment's graders and found that one task's check contradicted its own prompt, which led to Amendment 3 below.
 
@@ -56,7 +56,7 @@ That is at least 201 Claude Code runs, over about $10 of API-equivalent cost for
 
 ## 5. Why testers matter
 
-Everything above measures what Claude writes in a controlled setting. None of it tells us whether the tool installs on your machine, whether its findings on a real project are useful or noise, or whether anyone would use it twice. That is what your test answers, and it is the part I cannot measure myself.
+Everything above measures what Claude writes in a controlled setting. Version 0.2.4 added one more measurement: on 901,314 lines of code outside the study, the scanner now reports 31 findings instead of 70, and every one that remains is a correct hit on the rule as written. What none of it tells us is whether the tool installs on your machine, whether its findings on your own project are worth acting on, or whether anyone would use it twice. That is what your test answers, and it is the part I cannot measure myself.
 
 ## 6. Map of the repository
 

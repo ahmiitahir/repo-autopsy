@@ -201,6 +201,16 @@ def rel_to_root(filename, root):
     return f
 
 
+LOW_SIGNAL_DIRS = {"docs", "doc", "examples", "example", "samples", "sample", "demo", "demos", "benchmarks", "benchmark"}
+MINIFIED_NAME = re.compile(r"(?:[.\-]min|\.bundle)\.(?:js|jsx|mjs|cjs|ts|tsx|css)$", re.I)
+
+
+def is_low_signal(rel):
+    """Documentation, examples, demos, benchmarks and minified or bundled files. Scanned only when the caller asks for them (0.2.4)."""
+    parts = rel.split("/")
+    return any(p.lower() in LOW_SIGNAL_DIRS for p in parts[:-1]) or bool(MINIFIED_NAME.search(parts[-1]))
+
+
 def in_excluded_dir(rel):
     return any(part in EXCLUDE_DIRS for part in rel.split("/")[:-1])
 
