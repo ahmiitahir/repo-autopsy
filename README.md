@@ -9,7 +9,7 @@ A Claude Code skill and a local, read-only MCP server that help Claude write and
 | Folder | What it is |
 |---|---|
 | `skill/` | The skill (version 0.5): `SKILL.md` plus reference files on structure, testing, security, secrets, dependencies and how to describe an architecture honestly. Each rule carries a strength label. |
-| `mcp-server/` | `repo-autopsy-mcp` (0.2.4), a read-only MCP server with 7 tools: complexity, import cycles, security patterns, secrets, dependencies, architecture-claim checks, and a one-call `quality_report`. |
+| `mcp-server/` | `repo-autopsy-mcp` (0.2.5), a read-only MCP server with 7 tools: complexity, import cycles, security patterns, secrets, dependencies, architecture-claim checks, and a one-call `quality_report`. |
 | `evidence/` | The study tables behind the rules, and a copy of `rules.csv`. The canonical rule list is `skill/rules.csv`. |
 | `docs/` | Tester guide, feedback form, and the project story (what was done, with the counts) |
 | `validation/` | The experiment that tests whether the skill and server change what Claude writes: preregistration, graders, task list, raw results, analysis. |
@@ -85,7 +85,7 @@ Cost of the 54 main runs: $3.27.
 
 ## How noisy it is on code it has never seen
 
-Measured after version 0.2.4, on code outside the study corpus. Eight well-known third-party projects (django-rest-framework, docker-py, fastapi, flask, huggingface_hub, python-telegram-bot, scrapy, sentry-python), 791,522 source lines: **12 findings, 0.015 per KLOC**, every one a correct hit on the rule as written. Seventeen application projects, 109,792 lines: **19 findings**. The same code produced 36 and 34 findings before 0.2.4, and reading all of those by hand, none of the removed findings was a real defect. The per-project numbers and what each remaining finding is are in `mcp-server/README.md`. This measures how often the scanner speaks when it should stay quiet; it does not measure how much of what it misses matters.
+Measured after version 0.2.5, on code outside the study corpus. Eight well-known third-party projects (django-rest-framework, docker-py, fastapi, flask, huggingface_hub, python-telegram-bot, scrapy, sentry-python), 791,522 source lines: **12 findings, 0.015 per KLOC**, every one a correct hit on the rule as written. Seventeen application projects, 109,792 lines: **19 findings**. The same code produced 36 and 34 findings before 0.2.4, and reading all of those by hand, none of the removed findings was a real defect. The per-project numbers and what each remaining finding is are in `mcp-server/README.md`. This measures how often the scanner speaks when it should stay quiet; it does not measure how much of what it misses matters.
 
 ## What it does not do
 
