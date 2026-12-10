@@ -109,3 +109,59 @@ def test_inner_html_with_interpolation_still_fires(tmp_path):
 def test_inner_html_from_a_variable_still_fires(tmp_path):
     w(tmp_path, "t.js", "el.innerHTML = userInput;\n")
     assert rules(tmp_path) == ["html-injection"]
+
+
+# --- 0.2.4b: fixes from the CARBON assessment of 0.2.4 ---------------------
+def test_suppression_text_inside_a_string_does_not_silence_a_finding(tmp_path):
+    """CARBON f1: a scanner that drops a real finding without saying so is the worst failure mode."""
+    w(tmp_path, "a.py", 'def f(c):\n    return eval(c.replace("# noqa", ""))\n')
+    assert rules(tmp_path) == ["eval-exec"]
+
+
+def test_suppression_text_in_a_string_on_the_line_above_does_not_silence_it(tmp_path):
+    w(tmp_path, "b.py", 'PAT = "# nosec"\ndef f(c):\n    return eval(c)\n')
+    assert rules(tmp_path) == ["eval-exec"]
+
+
+def test_a_real_comment_after_code_with_quotes_still_suppresses(tmp_path):
+    w(tmp_path, "c.py", 'def f(c):\n    return eval(c.replace("x", ""))  # noqa: S307\n')
+    assert rules(tmp_path) == []
+
+
+def test_comment_part_skips_strings():
+    from repo_autopsy_mcp.security import _comment_part
+    assert _comment_part('x = "# noqa"') == ""
+    assert _comment_part("x = 1  # noqa") == "# noqa"
+    assert _comment_part('x = "a" + y  # nosec') == "# nosec"
+    assert _comment_part("const u = 'http://x/#noqa';") == ""
+    assert _comment_part("el.innerHTML = x; // eslint-disable-line") == "// eslint-disable-line"
+    assert _comment_part('s = \'it\\\'s\'  # noqa') == "# noqa"
+
+
+def test_inner_html_literal_with_a_trailing_comment_is_quiet(tmp_path):
+    """CARBON f2: a trailing comment used to defeat the literal test."""
+    w(tmp_path, "t.js", "el.innerHTML = '';  // reset the box\nbox.innerHTML = \"\"; /* clear */\n")
+    assert rules(tmp_path) == []
+
+
+def test_demo_and_sample_folders_are_scanned(tmp_path):
+    """CARBON f3: an application module can plausibly be called demo or samples."""
+    w(tmp_path, "app/demo/views.py", "def f(s):\n    return eval(s)\n")
+    w(tmp_path, "app/samples/x.py", "def f(s):\n    return eval(s)\n")
+    assert rules(tmp_path) == ["eval-exec", "eval-exec"]
+
+
+def test_security_is_not_checked_when_every_file_was_skipped(tmp_path):
+    """CARBON f3: "ok" claimed more than was known when nothing had been examined."""
+    from repo_autopsy_mcp import report
+    w(tmp_path, "examples/app.py", "def f(s):\n    return eval(s)\n")
+    r = report.run(tmp_path, offline=True, use_external=False)
+    assert r["status"]["security"] == "not-checked"
+    assert r["security"]["total"] == 0
+
+
+def test_scan_reports_how_many_files_it_read(tmp_path):
+    w(tmp_path, "src/a.py", "x = 1\n")
+    w(tmp_path, "docs/b.py", "y = 2\n")
+    r = security.scan(tmp_path, use_external=False)
+    assert (r["files_scanned"], r["files_skipped"]) == (1, 1)

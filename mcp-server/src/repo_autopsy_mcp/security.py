@@ -26,6 +26,29 @@ SSRF_FIX = ("Allow only http and https, resolve the host and refuse private, loo
 SUPPRESS = re.compile(r"""#\s*(?:noqa|nosec)\b|//\s*eslint-disable|/\*\s*eslint-disable|#\s*pylint:\s*disable\s*=|#\s*repo-autopsy:\s*ignore""", re.I)
 
 
+def _comment_part(row):
+    """The comment at the end of a source line, or "" when there is none. String literals are skipped, so a
+    line whose code contains the text of a suppression comment as data does not count as suppressed (0.2.4b)."""
+    quote = None
+    i = 0
+    while i < len(row):
+        ch = row[i]
+        if quote:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+        elif ch in "\"'`":
+            quote = ch
+        elif ch == "#":
+            return row[i:]
+        elif ch == "/" and row[i + 1:i + 2] in ("/", "*"):
+            return row[i:]
+        i += 1
+    return ""
+
+
 def _suppressed(text, line):
     """True when the finding's own line, or the line above it, carries a linter suppression comment (0.2.4).
     Every linter honours these; reporting over them is what makes a scanner noisy."""
@@ -33,7 +56,7 @@ def _suppressed(text, line):
         return False
     rows = text.splitlines()
     for i in (line - 1, line - 2):
-        if 0 <= i < len(rows) and SUPPRESS.search(rows[i]):
+        if 0 <= i < len(rows) and SUPPRESS.search(_comment_part(rows[i])):
             return True
     return False
 
@@ -464,7 +487,7 @@ def _js_ssrf(rel, text):
     return out
 
 
-HTML_LITERAL = re.compile(r"""\.innerHTML\s*=\s*(?:'[^'$]*'|"[^"$]*"|`[^`$]*`)\s*;?\s*$""")
+HTML_LITERAL = re.compile(r"""\.innerHTML\s*=\s*(?:'[^'$]*'|"[^"$]*"|`[^`$]*`)\s*;?\s*(?://.*|/\*.*)?$""")
 
 
 def scan_js(rel, text):
@@ -573,7 +596,7 @@ def scan(root, use_external=True, include_tests=False, limit=200, offline=None, 
     notes += skips.notes()
     findings += external(root, notes, use_external, offline=offline, include_tests=include_tests, include_docs=include_docs)
     if skipped_docs:
-        notes.append(f"{skipped_docs} file(s) in documentation, example, demo or benchmark folders, or minified, were not scanned (include_docs=True to scan them)")
+        notes.append(f"{skipped_docs} file(s) in documentation, example or benchmark folders, or minified, were not scanned (include_docs=True to scan them)")
     if honour_suppressions:
         kept = [f for f in findings if not _suppressed(texts.get(f["file"], ""), f.get("line"))]
         if len(kept) != len(findings):
@@ -584,5 +607,6 @@ def scan(root, use_external=True, include_tests=False, limit=200, offline=None, 
     counts = {}
     for f in findings:
         counts[f["rule_id"]] = counts.get(f["rule_id"], 0) + 1
-    return {"total": len(findings), "by_rule": counts, "findings": findings[:limit], "truncated": len(findings) > limit, "notes": notes,
+    return {"total": len(findings), "by_rule": counts, "files_scanned": len(texts), "files_skipped": skipped_docs,
+            "findings": findings[:limit], "truncated": len(findings) > limit, "notes": notes,
             "caveat": "Pattern checks are signals, not confirmed vulnerabilities. Review each before changing code."}

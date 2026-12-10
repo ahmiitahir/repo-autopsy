@@ -28,7 +28,11 @@ def _secrets_status(sc):
 def _security_status(sec, high):
     if high:
         return "review"
-    return "review-low" if sec["total"] else "ok"
+    if sec["total"]:
+        return "review-low"
+    if not sec.get("files_scanned") and sec.get("files_skipped"):
+        return "not-checked"   # 0.2.4b: every candidate file was documentation, an example or minified, so nothing was examined
+    return "ok"
 
 
 def _deps_status(dp):

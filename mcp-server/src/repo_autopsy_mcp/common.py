@@ -201,7 +201,8 @@ def rel_to_root(filename, root):
     return f
 
 
-LOW_SIGNAL_DIRS = {"docs", "doc", "examples", "example", "samples", "sample", "demo", "demos", "benchmarks", "benchmark"}
+# "demo", "demos", "sample" and "samples" were dropped in 0.2.4b: an application module can plausibly carry those names.
+LOW_SIGNAL_DIRS = {"docs", "doc", "examples", "example", "benchmarks", "benchmark"}
 MINIFIED_NAME = re.compile(r"(?:[.\-]min|\.bundle)\.(?:js|jsx|mjs|cjs|ts|tsx|css)$", re.I)
 
 
