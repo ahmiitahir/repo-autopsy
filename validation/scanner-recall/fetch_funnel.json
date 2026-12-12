@@ -1,0 +1,13 @@
+{
+ "pairs": 27,
+ "advisories_seen": 1730,
+ "reviewed": 1653,
+ "with_fix_commit": 1058,
+ "kept": 258,
+ "dropped_duplicate": 58,
+ "topped_up": [
+  "npm:89",
+  "npm:94",
+  "pip:22"
+ ]
+}
