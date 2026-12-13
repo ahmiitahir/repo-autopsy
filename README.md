@@ -2,7 +2,7 @@
 
 A Claude Code skill and a local, read-only MCP server that help Claude write and check Python, TypeScript and JavaScript code. Most rules come from a matched study of 144 pairs of LLM-signal and human repositories; the others come from an experiment on how Claude describes an architecture, or are standard practice. Every rule says which.
 
-**Status: early, free, and measured.** The numbers below are from my own experiments. They are small. The first experiment found no detectable effect. A second one, on new tasks, found that the skill removed one specific kind of mistake (server-side requests to a user-supplied URL) and that the server added nothing on top of the skill. Please read "What the measurements show" and "Known limits of the experiment" before you decide whether this is useful to you.
+**Status: early, free, and measured.** Everything below comes from my own experiments and they are small. A preregistered experiment found no detectable effect of the skill. A second, on held-out tasks, found it removed one specific kind of mistake (server-side requests to a user-supplied URL) and that the server added nothing on top of the skill. Measured separately from those: the scanner reports very little on code it has never seen, and finds 7% of real published vulnerabilities in the classes it claims. Read "What the measurements show", "How noisy it is", "How much of what matters it finds" and "Known limits" before deciding whether this is useful to you. Every study, including the nulls, is indexed in `validation/RECORD.md`.
 
 ## What is in this repository
 
@@ -12,7 +12,7 @@ A Claude Code skill and a local, read-only MCP server that help Claude write and
 | `mcp-server/` | `repo-autopsy-mcp` (0.2.5), a read-only MCP server with 7 tools: complexity, import cycles, security patterns, secrets, dependencies, architecture-claim checks, and a one-call `quality_report`. |
 | `evidence/` | The study tables behind the rules, and a copy of `rules.csv`. The canonical rule list is `skill/rules.csv`. |
 | `docs/` | Tester guide, feedback form, and the project story (what was done, with the counts) |
-| `validation/` | The experiment that tests whether the skill and server change what Claude writes: preregistration, graders, task list, raw results, analysis. |
+| `validation/` | `RECORD.md` indexes every study, including the nulls. The experiment that tests whether the skill and server change what Claude writes: preregistration, graders, task list, raw results, analysis. |
 
 ## Try it
 
@@ -85,12 +85,27 @@ Cost of the 54 main runs: $3.27.
 
 ## How noisy it is on code it has never seen
 
-Measured after version 0.2.5, on code outside the study corpus. Eight well-known third-party projects (django-rest-framework, docker-py, fastapi, flask, huggingface_hub, python-telegram-bot, scrapy, sentry-python), 791,522 source lines: **12 findings, 0.015 per KLOC**, every one a correct hit on the rule as written. Seventeen application projects, 109,792 lines: **19 findings**. The same code produced 36 and 34 findings before 0.2.4, and reading all of those by hand, none of the removed findings was a real defect. The per-project numbers and what each remaining finding is are in `mcp-server/README.md`. This measures how often the scanner speaks when it should stay quiet; it does not measure how much of what it misses matters.
+Measured after version 0.2.5, on code outside the study corpus. Eight well-known third-party projects (django-rest-framework, docker-py, fastapi, flask, huggingface_hub, python-telegram-bot, scrapy, sentry-python), 791,522 source lines: **12 findings, 0.015 per KLOC**, every one a correct hit on the rule as written. Seventeen application projects, 109,792 lines: **19 findings**. The same code produced 36 and 34 findings before 0.2.4, and reading all of those by hand, none of the removed findings was a real defect. The per-project numbers and what each remaining finding is are in `mcp-server/README.md`. This measures how often the scanner speaks when it should stay quiet. The next section measures the other direction, and neither means much without it.
+
+## How much of what matters it finds
+
+Measured against 258 published security advisories for pip and npm packages, each repository checked out at the commit **before** the fix and scanned. Preregistered in `validation/scanner-recall/`, scored once, with the full result in `validation/scanner-recall/analysis.md`.
+
+**18 of 247, or 7%.** A finding from a rule that claims that vulnerability class, on a file the fix touched, within ten lines of a line the fix changed. 17 of the 18 land on the exact changed line, so these are not an artifact of the window; every hit is listed in the analysis with its file and line so it can be checked.
+
+What it is actually good at, by measurement rather than intention:
+
+- `eval` and `exec` in Python: 8 of 22 advisories, the only class with respectable recall, and 8 of the 18 hits overall.
+- The SSRF rule, which version 0.5 was built around, found **one real SSRF in 24**. Path traversal found **none in 24**.
+- Python targets hit at 12%, npm at 2%. The JavaScript rules often fire in the right place under a rule not mapped to that class, which is a coverage problem rather than blindness.
+- Across those 247 repositories the scanner reported 14,652 findings in total: roughly **814 findings for every real vulnerability caught**.
+
+A preregistered hypothesis failed here and is reported as failed: the prediction that library repositories would be out of reach, because the rules need the value to trace to request data, did not survive. Application-style repositories hit at 7% and library-style at 8%.
 
 ## What it does not do
 
 - It does not prove your code is secure or correct. Security checks are pattern matches, not data-flow analysis, and they over-report.
-- It finds some, not all, server-side requests to a user-supplied URL. Since version 0.2.4 it reports only a URL that traces to request data, because the wider check was noise: on 901,314 lines of code outside the study it produced 17 findings of that kind and not one was a real SSRF. It still cannot tell a partial address check from a complete one, it misses a path or URL built from request data in some shapes, and in JavaScript it looks only at files that name their framework. On the nine apps from task s1 it reported one of the four vulnerable apps as medium and one more as low, missed two, and said nothing on the five apps that passed every check. That is little evidence, and it is the same set that shaped the rule.
+- It finds some, not all, server-side requests to a user-supplied URL. Since version 0.2.4 it reports only a URL that traces to request data, because the wider check was noise: on 901,314 lines of code outside the study it produced 17 findings of that kind and not one was a real SSRF. It still cannot tell a partial address check from a complete one, it misses a path or URL built from request data in some shapes, and in JavaScript it looks only at files that name their framework. Against real published SSRF advisories it found one of 24.
 - The secret rule skips lines longer than 1000 characters and values without quotes, apart from `.env` files, which are checked at file level.
 - It does not change your code. Every tool is read-only.
 - It does not show that the skill improves code in general. The study behind the rules is observational, and the experiment above is small.
@@ -104,11 +119,15 @@ Measured after version 0.2.5, on code outside the study corpus. Eight well-known
 - The checks encode one definition of secure behaviour. For some tasks (for example `javascript:` URLs in a link shortener) that definition is debatable.
 - The calibration baselines are noisy: with 2 runs a task, one task moved from 0.625 to 0.17 between calibration and the main run.
 - The author wrote the skill, the tasks and the graders. The tasks were not tuned to the skill's wording, but they are not independent of it.
+- The recall study covers two ecosystems, twelve vulnerability classes and advisories recent enough to appear in the first page of each query. A finding on the line a fix changed is not proof the tool would have prevented anything: no maintainer was reading its output. Nine targets timed out and two could not be fetched; they are out of the denominator and counted in the funnel.
+- Noise and recall were measured on different corpora. The third-party projects used for noise are libraries, which use `eval` and `pickle` legitimately; the 247 recall repositories are larger and messier, and the scanner is far louder on them than 0.015 findings per KLOC suggests.
 
 ## Next
 
-- A soft test with a few developers on their own repositories, to see whether the install works and whether the findings are useful, which the experiments above cannot say.
-- Tasks written by someone other than the author, and other vulnerability classes, before any claim beyond "removes one kind of mistake on these tasks".
+- Tasks written by someone who has not read the skill, covering a vulnerability class it was not tuned on. This is the one that would turn "Claude follows a checklist it was given" into "the skill generalises", and nothing else on this list matters as much.
+- The 229 recall misses are a labelled set of real vulnerabilities with the exact file and line of every fix. Splitting it, developing rules against one half and reporting recall only on the sealed half, is the honest way to use it.
+- The JavaScript rule-to-class mapping, which the recall study shows is the cheapest improvement available.
+- A soft test with developers on their own repositories, to see whether the findings are worth acting on. By hand-reading, none of the 36 findings on third-party code was.
 - A PyPI release.
 
 ## Authors and license

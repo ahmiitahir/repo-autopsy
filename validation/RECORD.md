@@ -13,9 +13,9 @@ script was not retained, that is stated rather than hidden.
 
 | # | Study | Date (2026) | Design | N | Headline | Data |
 |---|---|---|---|---|---|---|
-| 1 | Paper 1, matched repository study | to 22 Nov | 1:1 matched observational, 12 preregistered outcomes, Holm | 144 pairs, 288 repos | Complexity, cycles, duplication, tests differ; security findings per KLOC do not | `../evidence/`, `QA/Paper1_Results`, `QA/repo-autopsy` |
-| 2 | Paper 2, architecture description at 5 prompt levels | to Nov | Within-repo, 5 levels, Friedman + Wilcoxon/Holm | 166 assessments, 26 repos | More specification does not improve accuracy; it increases verbosity, self-rating and invented paths | `QA/Paper2_Results` |
-| 3 | Paper 3, focused review | Nov | Review of 29 studies plus triangulation | 29 studies | Security dominates the literature; almost nothing measures in-the-wild repositories | `QA/Paper3_Results` |
+| 1 | Paper 1, matched repository study | to 22 Nov | 1:1 matched observational, 12 preregistered outcomes, Holm | 144 pairs, 288 repos | Complexity, cycles, duplication, tests differ; security findings per KLOC do not | `../evidence/`, research repo `Paper1_Results/`, `pipeline/` |
+| 2 | Paper 2, architecture description at 5 prompt levels | to Nov | Within-repo, 5 levels, Friedman + Wilcoxon/Holm | 166 assessments, 26 repos | More specification does not improve accuracy; it increases verbosity, self-rating and invented paths | research repo `Paper2_Results/` |
+| 3 | Paper 3, focused review | Nov | Review of 29 studies plus triangulation | 29 studies | Security dominates the literature; almost nothing measures in-the-wild repositories | research repo `Paper3_Results/` |
 | 4 | Phase 1, rule derivation | 28 Nov | Per-rule exact McNemar over the 144 pairs, Holm across 18 rules | 22 rules | 2 rules survive Holm; most are standard practice | `../evidence/evidence.md`, `../evidence/data/` |
 | 5 | CARBON rounds 1 and 2 | 2 Dec | Independent AI assessment of the server | 11 issues | Real crashes found, including a failed gitleaks run that looked like a clean history | fixed in 0.1.3 and 0.2.1 |
 | 6 | Phase 4 v2 calibration | 6 Dec | Condition A only, 2 runs per task | 29 tasks, 58 runs | 18 of 24 safety-scored tasks already at 1.0 without the skill | `v2/v2_calibration*/results.csv` |
@@ -27,6 +27,18 @@ script was not retained, that is stated rather than hidden.
 | 12 | Precision study | 10–11 Dec | Scan unseen corpora at three server versions | 901,314 lines | 70 findings → 31 after narrowing six checks; none of the original 36 in corpus A actionable | `precision-study/` |
 | 13 | CARBON round 3 | 10–11 Dec | Independent assessment of the 0.2.4 scan pipeline | 10 checks | 3 defects, one a false negative that silenced real findings | `../mcp-server/.carbon/`, fixed in 0.2.5 |
 | 14 | Scanner recall study | 12–13 Dec | 258 real advisories, scanned at the pre-fix commit, preregistered | 247 in denominator | **18 of 247, 7%.** Amendment 1's hypothesis refuted | `scanner-recall/` |
+
+## Companion repository
+
+The data and pipeline for studies 1 to 4 live in **`ahmiitahir/repo-autopsy-research`** (private), placed
+under version control on 13 December 2026: the corpus pipeline as `pipeline/`, and the three result packs
+as `Paper1_Results/`, `Paper2_Results/` and `Paper3_Results/`. Before that date they existed only as loose
+folders on one disk with no backup.
+
+They are kept apart on purpose. This repository has to stay one clean timeline, because the integrity of
+its preregistered experiments rests on commit timestamps sitting in the same history as the code they
+govern. The other has a different job: hold the raw material safely and make it citable. Studies 5 to 14,
+and every preregistration, stay here.
 
 ## Notes on individual studies
 
@@ -58,8 +70,12 @@ hit at 12%, npm at 2%.
 - The pre-0.2.4 corpus scans in study 12 were captured in session; the scripts were ad-hoc and are not
   retained. `precision-study/scan_corpus.py` reproduces them from any commit.
 - Corpus B of study 12 is the author's own test applications: not redistributable, not independent.
-- The 288 study repositories of Paper 1 are not stored; `QA/repo-autopsy/data/repo_metrics.csv` holds
-  the per-repository measurements the analysis used, and study 11 reproduced the published tables from it.
+- The 288 study repositories of Paper 1 are not stored; `pipeline/data/repo_metrics.csv` in the research
+  repository holds the per-repository measurements the analysis used, pinned by `corpus_manifest.csv`, and
+  study 11 reproduced the published tables from it.
+- The secret-labelling sheets in the research repository are redacted: credential-shaped values from the
+  288 public repositories were replaced in the `context` column of two files. Labels and counts are
+  untouched. See `REDACTIONS.md` there.
 - Raw run folders under `v2/*/runs/` are excluded from git: the transcripts carry local paths. They
   exist on the author's machine only.
 - No developer outside the project has used the tool. Nothing here measures whether its findings are
