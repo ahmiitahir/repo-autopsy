@@ -108,3 +108,70 @@ do not differ, that reading is wrong and will be reported as wrong.
 
 **Nothing else changes.** The overall figure stays the headline, misses stay misses, and the analysis is
 still run once.
+
+## Addendum 2 (13 December 2026, written before any comparator has been run)
+
+**Disclosure first.** No comparator output exists. Semgrep is not installed on the machine that will run
+this. The plumbing was exercised against a stub scanner and against synthetic hit columns to check that the
+paths, CWE metadata and paired arithmetic are handled correctly (`test_comparator.py`, 33 checks); the
+synthetic columns were random, carried no information about any real scanner, and were deleted. Everything
+below is therefore fixed before a single real comparator finding has been seen.
+
+**Why.** The first run produced 18 of 247, 7%. That number is uninterpretable on its own. It can mean the
+scanner is weak, or that scanning for these classes at this precision is simply hard and 7% is ordinary.
+Nothing in the study as it stands distinguishes those, and the difference changes what should be built next.
+A comparator on the same corpus, scored by the same function, separates them.
+
+**What is compared.** Semgrep is the headline comparator: it is the closest tool in kind, it is free, it
+runs locally, and it covers both ecosystems. Bandit is recorded as a secondary, Python-only second opinion
+and is **not** part of the headline claim; on npm targets it is recorded as `scanner_not_applicable` and
+excluded, not counted as a miss.
+
+- Semgrep rule pack: `p/security-audit`, the broadest free pack, chosen before seeing results and pinned in
+  `scanners.py`. Not `--config auto`, which sends code to a remote service.
+- Invocation, scanner versions and the exact command line are recorded in `scanner_meta.json` for every run.
+- Every scanner sees the identical checkout of the identical parent commit, in the same process loop, so
+  the tree cannot differ between scanners.
+
+**Class matching, and the asymmetry in it.** A finding counts for a target's CWE class when the rule that
+produced it declares that CWE. For comparators the declaration comes from the vendor's own rule metadata, so
+we never choose which of their rules count. Our scanner declares no CWE metadata, so for it the mapping
+remains the preregistered `CLASS_RULES` table, written by us. That asymmetry favours neither side in a way
+we can predict, but it is real, and it is why two outcomes are reported:
+
+- **primary for the comparison**: `any_line_hit_w10`, which is mapping-free. A scanner gets credit when any
+  of its findings lands within 10 lines of a line the fix changed, whatever the rule is called. Both sides
+  are treated identically under this metric.
+- **secondary**: `class_line_hit_w10`, the original study's primary, which depends on the mappings above.
+
+Reporting the mapping-free metric as primary here is a change from the first run, where `class_line_hit_w10`
+was primary. The first run's primary is unchanged and still stands as the headline for the scanner on its
+own; the swap applies only to the between-scanner comparison, and only because the mapping is asymmetric.
+
+**Denominator.** A target enters the shared denominator when the git stage delivered a checkout for every
+scanner being compared. Targets that failed to fetch, had no parent, failed checkout or timed out at the git
+stage are outside every scanner's denominator, as before. A fix touching no scannable file stays a **miss**,
+as in the first run. A scanner that crashes or times out on a target it was given is a **miss** in the
+primary analysis, on the grounds that a scanner that cannot finish has not found the bug, and is reported
+separately as a sensitivity analysis with those targets excluded.
+
+**Test.** The outcomes are paired: the same targets, two scanners. The test is an **exact two-sided McNemar**
+on the discordant pairs, implemented in `compare_recall.py` without external libraries and checked against
+known values. One test per metric, two metrics, so two tests; Holm over that family of two. Per-CWE and
+per-ecosystem breakdowns are **exploratory** and carry no correction.
+
+**What this cannot say.** It compares recall on fixed vulnerabilities, not precision, and not usefulness. A
+comparator that finds more real vulnerabilities while reporting far more findings has not been shown to be
+better to use; the findings-per-hit ratio is reported for each scanner precisely so that this trade is
+visible rather than hidden. Nothing here measures whether a developer acts on a finding.
+
+**Prediction, recorded so it can be wrong.** Semgrep is expected to score higher than 7% on the
+class-matched metric, because its rule set is larger and its taint analysis crosses functions, and the gap
+is expected to be widest on SSRF and path traversal, where our rules require the value to trace to request
+data. If Semgrep also scores near 7%, the right conclusion is that this class of tool does not find what
+gets fixed in the wild, and that conclusion will be reported as the headline even though it is more
+flattering to us than the alternative.
+
+**Fixed before running.** The comparator, the rule pack, the primary metric for the comparison, the
+denominator rules, the treatment of scanner failures, and the test. The scanner stays at 0.2.5. The analysis
+is run once.

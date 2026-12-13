@@ -46,3 +46,27 @@ result, which on its own flatters any scanner that has been made quiet.
 
 Check the hits by hand before quoting the number. A finding within ten lines of a changed line can be a
 coincidence in a file that carries several findings; the window-0 row in the analysis bounds that.
+
+## Comparator (Addendum 2)
+
+The 7% figure means little alone, so the same corpus is scanned by other tools and scored by the same
+function. Semgrep is the headline comparator, Bandit a Python-only second opinion.
+
+    pip install semgrep
+    semgrep scan --config p/security-audit --metrics=off .    # once, anywhere, to cache the rule pack
+
+    python3 test_comparator.py                                # 33 checks, no network, no scanner needed
+    python3 run_comparator.py --scanners semgrep --limit 5 --work ~/recall_work
+    python3 run_comparator.py --scanners semgrep --work ~/recall_work
+    python3 compare_recall.py
+
+`run_comparator.py` writes `results_<scanner>.csv` and never touches `results.csv`. It fetches each target
+once and runs every named scanner on that same checkout, so the tree cannot differ between scanners. It
+resumes, so it is safe to stop it. Scanner versions and command lines land in `scanner_meta.json`.
+
+`compare_recall.py` prints each scanner's recall on the shared denominator with Wilson intervals, the paired
+2x2 table, an exact two-sided McNemar test, the findings-per-hit ratio, and per-CWE and per-ecosystem
+breakdowns. Run it on `results.csv` alone and it says there is nothing to compare yet.
+
+Keep the work directory on ext4 (`--work ~/recall_work`), not under `/mnt/d`, or each target takes minutes
+instead of seconds.

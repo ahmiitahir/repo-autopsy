@@ -97,6 +97,11 @@ def score(findings, changed, cwe):
     """Pre-specified scoring. Returns a dict of booleans and the best matching finding."""
     scope = {p: ls for p, ls in changed.items() if Path(p).suffix in SCANNED_EXT}
     cls = set(CLASS_RULES.get(cwe, []))
+    # Addendum 2: a comparator's rules are matched to the target CWE by the metadata the rule
+    # itself declares. Our scanner declares none, so for it this falls back to CLASS_RULES and
+    # behaves exactly as before: findings without a "cwes" key score identically to the first run.
+    def _is_class(f):
+        return f["rule"] in cls or cwe in f.get("cwes", ())
     res = {"scope_files": len(scope), "repo_findings": len(findings), "in_scope_findings": 0, "best": ""}
     for w in WINDOWS:
         res["class_line_hit_w%d" % w] = False
@@ -109,15 +114,15 @@ def score(findings, changed, cwe):
             continue
         res["in_scope_findings"] += 1
         res["any_file_hit"] = True
-        if f["rule"] in cls:
+        if _is_class(f):
             res["class_file_hit"] = True
         dist = min((abs(f["line"] - n) for n in lines), default=10 ** 9) if f.get("line") else 10 ** 9
         for w in WINDOWS:
             if dist <= w:
                 res["any_line_hit_w%d" % w] = True
-                if f["rule"] in cls:
+                if _is_class(f):
                     res["class_line_hit_w%d" % w] = True
-        if f["rule"] in cls and dist <= PRIMARY_WINDOW and not res["best"]:
+        if _is_class(f) and dist <= PRIMARY_WINDOW and not res["best"]:
             res["best"] = "%s %s:%s (%+d lines)" % (f["rule"], f["file"], f["line"], f["line"] - min(lines, key=lambda n: abs(n - f["line"])))
     return res
 
