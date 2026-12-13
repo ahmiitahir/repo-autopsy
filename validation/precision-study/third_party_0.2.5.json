@@ -1,0 +1,177 @@
+{
+ "django-rest-framework": {
+  "files": 163,
+  "lines": 43223,
+  "total": 9,
+  "truncated": false,
+  "notes": [
+   "4 file(s) in documentation, example or benchmark folders, or minified, were not scanned (include_docs=True to scan them)"
+  ],
+  "findings": [
+   {
+    "rule": "X4",
+    "sev": "medium",
+    "file": "rest_framework/templatetags/rest_framework.py",
+    "line": 44,
+    "msg": "mark_safe disables escaping"
+   },
+   {
+    "rule": "X4",
+    "sev": "medium",
+    "file": "rest_framework/templatetags/rest_framework.py",
+    "line": 78,
+    "msg": "mark_safe disables escaping"
+   },
+   {
+    "rule": "X4",
+    "sev": "medium",
+    "file": "rest_framework/templatetags/rest_framework.py",
+    "line": 94,
+    "msg": "mark_safe disables escaping"
+   },
+   {
+    "rule": "X4",
+    "sev": "medium",
+    "file": "rest_framework/templatetags/rest_framework.py",
+    "line": 106,
+    "msg": "mark_safe disables escaping"
+   },
+   {
+    "rule": "X4",
+    "sev": "medium",
+    "file": "rest_framework/templatetags/rest_framework.py",
+    "line": 124,
+    "msg": "mark_safe disables escaping"
+   },
+   {
+    "rule": "X4",
+    "sev": "medium",
+    "file": "rest_framework/templatetags/rest_framework.py",
+    "line": 174,
+    "msg": "mark_safe disables escaping"
+   },
+   {
+    "rule": "X4",
+    "sev": "medium",
+    "file": "rest_framework/templatetags/rest_framework.py",
+    "line": 177,
+    "msg": "mark_safe disables escaping"
+   },
+   {
+    "rule": "X4",
+    "sev": "medium",
+    "file": "rest_framework/templatetags/rest_framework.py",
+    "line": 185,
+    "msg": "mark_safe disables escaping"
+   },
+   {
+    "rule": "X4",
+    "sev": "medium",
+    "file": "rest_framework/utils/formatting.py",
+    "line": 67,
+    "msg": "mark_safe disables escaping"
+   }
+  ],
+  "secs": 30.1
+ },
+ "docker-py": {
+  "files": 136,
+  "lines": 31502,
+  "total": 0,
+  "truncated": false,
+  "notes": [
+   "1 file(s) in documentation, example or benchmark folders, or minified, were not scanned (include_docs=True to scan them)"
+  ],
+  "findings": [],
+  "secs": 9.3
+ },
+ "flask": {
+  "files": 83,
+  "lines": 18392,
+  "total": 2,
+  "truncated": false,
+  "notes": [
+   "11 file(s) in documentation, example or benchmark folders, or minified, were not scanned (include_docs=True to scan them)"
+  ],
+  "findings": [
+   {
+    "rule": "X4",
+    "sev": "high",
+    "file": "src/flask/cli.py",
+    "line": 1022,
+    "msg": "eval call"
+   },
+   {
+    "rule": "X4",
+    "sev": "high",
+    "file": "src/flask/config.py",
+    "line": 209,
+    "msg": "exec call"
+   }
+  ],
+  "secs": 11.3
+ },
+ "fastapi": {
+  "files": 1243,
+  "lines": 137410,
+  "total": 0,
+  "truncated": false,
+  "notes": [
+   "3 file(s) in documentation, example or benchmark folders, or minified, were not scanned (include_docs=True to scan them)"
+  ],
+  "findings": [],
+  "secs": 104.5
+ },
+ "huggingface_hub": {
+  "files": 275,
+  "lines": 127017,
+  "total": 0,
+  "truncated": false,
+  "notes": [],
+  "findings": [],
+  "secs": 19.0
+ },
+ "python-telegram-bot": {
+  "files": 517,
+  "lines": 156467,
+  "total": 0,
+  "truncated": false,
+  "notes": [
+   "32 file(s) in documentation, example or benchmark folders, or minified, were not scanned (include_docs=True to scan them)",
+   "1 finding(s) on lines carrying a noqa, nosec, eslint-disable or pylint-disable comment were not reported (honour_suppressions=False to report them)"
+  ],
+  "findings": [],
+  "secs": 28.5
+ },
+ "sentry-python": {
+  "files": 515,
+  "lines": 163577,
+  "total": 1,
+  "truncated": false,
+  "notes": [
+   "1 file(s) in documentation, example or benchmark folders, or minified, were not scanned (include_docs=True to scan them)"
+  ],
+  "findings": [
+   {
+    "rule": "X4",
+    "sev": "medium",
+    "file": "sentry_sdk/integrations/django/templates.py",
+    "line": 88,
+    "msg": "mark_safe disables escaping"
+   }
+  ],
+  "secs": 38.4
+ },
+ "scrapy": {
+  "files": 557,
+  "lines": 113934,
+  "total": 0,
+  "truncated": false,
+  "notes": [
+   "4 file(s) in documentation, example or benchmark folders, or minified, were not scanned (include_docs=True to scan them)",
+   "8 finding(s) on lines carrying a noqa, nosec, eslint-disable or pylint-disable comment were not reported (honour_suppressions=False to report them)"
+  ],
+  "findings": [],
+  "secs": 24.2
+ }
+}
