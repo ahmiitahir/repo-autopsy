@@ -30,6 +30,8 @@ def truthy(v):
 def load(path):
     with open(path, newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
+    if not rows:
+        return None, {}
     name = rows[0].get("scanner") if rows and rows[0].get("scanner") else Path(path).stem
     if name == "results":
         name = "repo-autopsy"
@@ -67,6 +69,9 @@ def main():
     data = {}
     for p in paths:
         name, rows = load(p)
+        if name is None:
+            print("%-14s %s  (empty, skipped)" % ("-", Path(p).name))
+            continue
         data[name] = rows
         print("%-14s %s  (%d rows)" % (name, Path(p).name, len(rows)))
     if len(data) < 2:

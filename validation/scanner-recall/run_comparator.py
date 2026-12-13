@@ -77,6 +77,17 @@ def main():
     if unknown:
         sys.exit("unknown scanner(s): %s; known: %s" % (", ".join(unknown), ", ".join(sorted(SCANNERS))))
 
+    # Preflight. A scanner that is named but not installed would otherwise be recorded as a
+    # scan_error on every target, and a scan_error counts as a miss in the primary analysis, so an
+    # uninstalled tool would quietly score zero instead of failing loudly. Found the hard way.
+    missing = [n for n in names if n != "repo-autopsy" and shutil.which(n) is None]
+    if missing:
+        sys.exit("not on PATH: %s\n"
+                 "Install it, or put its venv's bin directory on PATH for this run, e.g.\n"
+                 "    PATH=\"$HOME/sgenv/bin:$PATH\" python3 run_comparator.py --scanners semgrep\n"
+                 "Refusing to run: every target would be recorded as a failure, and a failure counts\n"
+                 "as a miss." % ", ".join(missing))
+
     with open(args.targets, newline="", encoding="utf-8") as fh:
         targets = list(csv.DictReader(fh))
     if args.ecosystem:
