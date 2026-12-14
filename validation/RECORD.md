@@ -28,6 +28,7 @@ script was not retained, that is stated rather than hidden.
 | 13 | CARBON round 3 | 10–11 Dec | Independent assessment of the 0.2.4 scan pipeline | 10 checks | 3 defects, one a false negative that silenced real findings | `../mcp-server/.carbon/`, fixed in 0.2.5 |
 | 14 | Scanner recall study | 12–13 Dec | 258 real advisories, scanned at the pre-fix commit, preregistered | 247 in denominator | **18 of 247, 7%.** Amendment 1's hypothesis refuted | `scanner-recall/` |
 | 15 | Scanner comparator | 14 Dec | Same pre-fix repositories, Semgrep 1.189.0, same scoring function, paired exact McNemar | 246 shared denominator | **18 of 246 each, p = 1.00.** Only 11 of 25 hits shared; union 10.2%. Addendum 2's prediction refuted. Semgrep quieter: 476 findings per hit against 797 | `scanner-recall/COMPARATOR_RESULTS.md` |
+| 17 | Findings dump and mapping defect | 14 Dec | Per-rule and per-finding dump over the same corpus; replication of study 14 | 256 targets, 15,593 findings | **Replication clean** (226 targets scored in both, 0 disagreements, 18 hits each). Found 6 of 15 mapped rule ids name rules the scanner cannot emit; corrected figure 22 of 246, disclosed post-hoc. `format-string-log` is 65% of all findings | `scanner-recall/findings_*.jsonl`, Addendum 4 |
 | 16 | Blind task set | designed 13 Dec, **not yet run** | Tasks harvested from pre-2026 GitHub feature requests; safety checks labelled rule-covered or rule-uncovered before running | 16 tasks, 144 runs planned | Pending. Co-primary is the rule-uncovered effect | `blind-tasks/` |
 
 ## Companion repository
@@ -89,6 +90,20 @@ knows what to check. So the overlap is measured instead of denied: each safety c
 rule-covered or rule-uncovered before any run, and the rule-uncovered effect is a co-primary outcome. The
 expectation on record is that it will be small or zero, and that the finding in that case is "the skill
 does what its 22 rules say and no more" rather than anything about safer code in general.
+
+**Study 17, and the defect it found.** The instrumentation run was added to answer two questions the first
+run could not, and it answered a third that nobody asked. Six of the fifteen rule ids in the preregistered
+CWE mapping named rules the scanner does not emit, so those CWE rows could never score. The failure was
+silent by construction: a rule that never matches is indistinguishable from a rule that matches nothing.
+Correcting only those ids gives 22 of 246 instead of 18. The correction is post-hoc, was prompted by reading
+the candidate table, and favours us, so Addendum 4 records it beside the published figure and not in place
+of it. The run also replicated study 14 exactly on every target scored in both, which is the first
+independent replication of a recall figure in this project.
+
+Three real rules remain unmapped to any CWE: `eval` (JavaScript eval and Function), `postmessage-wildcard`
+and `insecure-ws`. Mapping them is **not** covered by Addendum 4, which licenses only the replacement of
+nonexistent identifiers. `eval` alone would convert six further targets, which is exactly why it is a
+Route B question under Addendum 3 and not a free correction.
 
 ## Known gaps in the record
 

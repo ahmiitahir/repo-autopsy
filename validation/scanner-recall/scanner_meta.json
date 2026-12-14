@@ -2,5 +2,9 @@
   "semgrep": {
     "version": "1.189.0",
     "command": "semgrep scan --json --quiet --metrics=off --disable-version-check --no-git-ignore --timeout 30 --config p/security-audit ."
+  },
+  "repo-autopsy": {
+    "version": "repo-autopsy-mcp 0.2.5",
+    "command": "security.scan(use_external=False)"
   }
 }

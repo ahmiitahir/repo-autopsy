@@ -21,14 +21,14 @@ import urllib.request
 
 # Preregistered scope: the vulnerability classes the scanner's rules claim to cover.
 CWE_RULES = {
-    918: ("SSRF", ["ssrf-dynamic-url", "dynamic-urllib"]),
-    22: ("path traversal", ["path-join-user", "path-traversal"]),
-    89: ("SQL injection", ["sql-string-built", "sql-raw-execute"]),
+    918: ("SSRF", ["ssrf-dynamic-url", "urlopen-dynamic"]),
+    22: ("path traversal", ["path-from-request"]),
+    89: ("SQL injection", ["sql-string-built"]),
     94: ("code injection", ["eval-exec"]),
     95: ("eval injection", ["eval-exec"]),
-    78: ("OS command injection", ["shell-true", "child-process"]),
-    77: ("command injection", ["shell-true", "child-process"]),
-    79: ("cross-site scripting", ["mark-safe", "html-injection", "jinja2-direct"]),
+    78: ("OS command injection", ["shell-true", "exec-interpolated"]),
+    77: ("command injection", ["shell-true", "exec-interpolated"]),
+    79: ("cross-site scripting", ["mark-safe", "html-injection"]),
     502: ("unsafe deserialization", ["pickle-load"]),
     327: ("broken crypto", ["weak-hash"]),
     328: ("weak hash", ["weak-hash"]),

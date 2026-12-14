@@ -23,6 +23,19 @@ scanners, and the two runs lost different targets to network timeouts (2 fetch f
 9 stage timeouts in the first run, 1 in the comparator run, none overlapping). The scanner's own headline
 figure on its own denominator is unchanged at 18 of 247.
 
+## Correction notice (Addendum 4)
+
+After this was written, the findings dump revealed that six of the fifteen rule ids in `CLASS_RULES` named
+rules the scanner cannot emit, so several CWE rows could never score a class hit. With only those ids
+corrected, this scanner scores **22 of 246** rather than 18, and two of the four additions are CWE-78
+targets credited to Semgrep alone in the tables below. That correction is post-hoc and was prompted by
+reading the candidate-mapping table, so it is disclosed rather than adopted: see Addendum 4 of the
+preregistration.
+
+The **mapping-free** row is unaffected, because it does not depend on rule ids. It was the preregistered
+primary for this comparison, and it remains 37 against 28, p = 0.108. Use that row when comparing the two
+tools; treat the class-matched row below as measured with a known-defective mapping.
+
 ## The prediction was wrong
 
 Addendum 2 recorded, before the run: Semgrep would score higher than 7%, and the gap would be widest on

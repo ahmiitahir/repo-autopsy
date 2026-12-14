@@ -34,14 +34,16 @@ HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+")
 # Amendment 1: an exploratory label, computed from the tree, never by judgement.
 FRAMEWORKS = ("flask", "django", "fastapi", "starlette", "express", "koa", "fastify", "hono", "nestjs")
 
-# Preregistered CWE -> rule mapping, identical to fetch_targets.py.
+# Preregistered CWE -> rule mapping. Addendum 4: six of the original fifteen ids named
+# rules the scanner cannot emit, so those CWE rows could never score. Corrected to the
+# ids the scanner actually uses; phantom entries with no counterpart were dropped.
 CLASS_RULES = {
-    918: ["ssrf-dynamic-url", "dynamic-urllib"],
-    22: ["path-join-user", "path-traversal"],
-    89: ["sql-string-built", "sql-raw-execute"],
+    918: ["ssrf-dynamic-url", "urlopen-dynamic"],
+    22: ["path-from-request"],
+    89: ["sql-string-built"],
     94: ["eval-exec"], 95: ["eval-exec"],
-    78: ["shell-true", "child-process"], 77: ["shell-true", "child-process"],
-    79: ["mark-safe", "html-injection", "jinja2-direct"],
+    78: ["shell-true", "exec-interpolated"], 77: ["shell-true", "exec-interpolated"],
+    79: ["mark-safe", "html-injection"],
     502: ["pickle-load"],
     327: ["weak-hash"], 328: ["weak-hash"],
     295: ["tls-verify-off"],

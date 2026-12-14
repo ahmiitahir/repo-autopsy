@@ -217,3 +217,67 @@ recomputed afterwards to confirm it did not fall.
 **Fixed before the dump is read.** The two routes, the requirement to declare which one is used, the rule
 that Route A reports beside rather than instead, and the fact that a mapping change never retroactively
 amends the first run's published figure.
+
+## Addendum 4 (14 December 2026): a defect in the preregistered mapping
+
+**Disclosure first, and it is the uncomfortable kind.** This was written after the findings dump existed
+and after the candidate-mapping table had been read. The corrections below were prompted by noticing
+unfamiliar rule names in that output. So the "blind to the candidate table" condition of Addendum 3's
+Route A was **not** met, and the figures below are post-hoc. They are reported beside the published figure,
+never in place of it.
+
+**The defect.** `CLASS_RULES` named fifteen rule ids. **Six of them do not exist in the scanner** and
+therefore could never match a finding:
+
+| named in the mapping | the scanner's actual rule | CWE rows affected |
+|---|---|---|
+| `child-process` | `exec-interpolated` ("child_process exec with interpolated input") | 77, 78 |
+| `dynamic-urllib` | `urlopen-dynamic` ("urlopen with a URL that is not fixed in the code") | 918 |
+| `path-join-user` | `path-from-request` ("Path built from request data") | 22 |
+| `path-traversal` | `path-from-request` | 22 |
+| `jinja2-direct` | no counterpart exists | 79 |
+| `sql-raw-execute` | no counterpart exists | 89 |
+
+This is an implementation error in the instrument, not a judgement that could have gone either way: the
+mapping referred to identifiers the software does not produce. It was invisible because a rule that never
+matches looks exactly like a rule that matches nothing.
+
+**What it cost.** Recomputed from `findings_repo-autopsy.jsonl` with only the fictitious ids replaced by
+the rule each one named, and nothing else changed: **22 of 246 instead of 18**, all four additions being npm
+command injection credited through `exec-interpolated`:
+
+    GHSA-8x35-hph8-37hq  CWE-77  electerm
+    GHSA-g4wm-2vf7-vfgr  CWE-77  simple-git
+    GHSA-jq3q-62jc-fqq9  CWE-78  code-review-mcp-server
+    GHSA-qm8w-vx34-5j9j  CWE-78  @nx/maven
+
+Two of those four are targets Semgrep found and this scanner was recorded as missing, so part of the CWE-78
+gap in the comparator was a mapping artifact rather than a detection difference.
+
+**What it did not cost.** CWE-22 stays at 0 of 24: `path-from-request` exists but fired on no target in the
+corpus, so the path-traversal zero is a real result and not an artifact. CWE-918 stays at 1 of 23:
+`urlopen-dynamic` never landed within the window on an SSRF target. The two phantom entries with no
+counterpart changed nothing.
+
+**What this does to the comparator.** The comparator's preregistered primary was the **mapping-free**
+metric, which does not depend on rule ids at all. That result is unaffected: 37 against 28, p = 0.108, no
+significant difference. The class-matched secondary moves from 18-all to 22 against 18 in this scanner's
+favour, and because that movement is post-hoc and favours us, it is reported as a disclosed correction and
+**not** as a result. Anyone comparing the two tools should use the mapping-free figure.
+
+**Status of the published numbers.** The first study's headline, 18 of 247, stands as published: it is what
+the preregistered instrument produced, defect included. The 22 is recorded here as what a corrected
+instrument produces on the same data, with the disclosure above attached to it. A corrected figure of
+headline quality still requires Addendum 3's Route B, the sealed split, because only that route measures on
+data the correction never touched.
+
+**The code is corrected anyway.** Leaving a mapping that names nonexistent rules in place to protect a
+number would be the worse error. `run_recall.py` and `fetch_targets.py` now carry the corrected table, so
+every future run is measured correctly, and any run after this date is not comparable to the first run
+without saying so.
+
+**One further warning, from the same dump.** `format-string-log` produces 10,134 of 15,593 findings, 65% of
+everything the scanner reports, and fires on half of all targets. It is consequently the top entry in the
+candidate-mapping table for CWE-918, 77, 78, 22, 94 and 295. Those entries are coincidence: a rule dense
+enough to fire on half the corpus will land near a changed line by chance. Adding it to any CWE row would
+manufacture hits out of noise. It is in no row now and must stay in none.
