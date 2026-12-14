@@ -114,8 +114,10 @@ def main():
     missing = [n for n in names if n != "repo-autopsy" and shutil.which(n) is None]
     if missing:
         sys.exit("not on PATH: %s\n"
-                 "Install it, or put its venv's bin directory on PATH for this run, e.g.\n"
-                 "    PATH=\"$HOME/sgenv/bin:$PATH\" python3 run_comparator.py --scanners semgrep\n"
+                 "Install it, or append its venv's bin directory to PATH for this run, e.g.\n"
+                 "    PATH=\"$PATH:$HOME/sgenv/bin\" python3 run_comparator.py --scanners semgrep\n"
+                 "(append, not prepend: a venv's bin also holds python3, and prepending would run\n"
+                 "this script under that interpreter instead of the active one.)\n"
                  "Refusing to run: every target would be recorded as a failure, and a failure counts\n"
                  "as a miss." % ", ".join(missing))
 
