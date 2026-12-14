@@ -70,3 +70,22 @@ breakdowns. Run it on `results.csv` alone and it says there is nothing to compar
 
 Keep the work directory on ext4 (`--work ~/recall_work`), not under `/mnt/d`, or each target takes minutes
 instead of seconds.
+
+## Diagnosing the noise and the mislabelling (Addendum 3)
+
+The comparator left two things to fix and the first run recorded neither: which rules produce the finding
+volume, and which rules land on a changed line under a label the CWE mapping rejects. The CSV keeps totals
+only, and each checkout is deleted after scoring, so both need a re-run with the dump switched on.
+
+    python3 run_comparator.py --scanners repo-autopsy,semgrep --dump-findings --work ~/recall_work
+    python3 analyze_findings.py
+
+That writes `findings_<scanner>.jsonl`: per-rule counts for every target, plus every finding in a file the
+fix touched with its distance to the nearest changed line. Running `repo-autopsy` through this harness also
+reproduces `results.csv` into `results_repo-autopsy.csv`, which is a free replication check on the first
+run: the two should agree target for target.
+
+**Before changing any mapping, read Addendum 3 of the preregistration.** The candidate table that
+`analyze_findings.py` prints is a diagnosis. Adding rules to `CLASS_RULES` because that table shows they
+would convert misses into hits is tuning the measure against the measured, and the addendum sets out the
+only two routes under which the mapping may change.

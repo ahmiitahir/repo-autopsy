@@ -175,3 +175,45 @@ flattering to us than the alternative.
 **Fixed before running.** The comparator, the rule pack, the primary metric for the comparison, the
 denominator rules, the treatment of scanner failures, and the test. The scanner stays at 0.2.5. The analysis
 is run once.
+
+## Addendum 3 (14 December 2026, written after the comparator result)
+
+**Disclosure first.** This is written knowing the comparator outcome: 18 of 246 for each tool, p = 1.00,
+and mapping-free recall of 37 against 18 class-matched, which means 19 of this scanner's findings land
+within the window of a changed line while carrying a label the CWE mapping does not accept. No per-rule
+data exists yet; the harness recorded only totals and the checkouts are deleted. So the specific rules
+behind those 19 are **not** known at the time of writing, and neither is which targets they would convert.
+
+**Why an addendum is needed at all.** The obvious next move is to look at which rules fired on the right
+line under the wrong label and add them to `CLASS_RULES`. That move, made on the strength of that table,
+is tuning the measure against the measured: it converts misses into hits by redefining what counts, and it
+would raise the headline figure without the scanner finding anything it did not find before. Done once it
+is indefensible, and every recall figure in this project afterwards would deserve to be discarded. The
+instrumentation added today (`--dump-findings`, `analyze_findings.py`) makes that move easy, which is
+exactly why the protocol is fixed now, before the data it produces has been seen.
+
+**The mapping may change only under one of these two routes.**
+
+*Route A, definitional.* A rule is added to a CWE's row when the CWE's own definition covers what the rule
+detects, judged from the CWE entry and the rule statement in `skill/rules.csv` alone, with the candidate
+table not consulted. Each addition is recorded with the sentence from the CWE definition that justifies it,
+before any recall figure is recomputed. Any addition that cannot be justified that way is not made, however
+many targets it would convert. Recall under the amended mapping is then reported **beside** the original
+figure, never in place of it, and the original stays the headline for the first run.
+
+*Route B, split.* The 229 misses are split in half by a seed recorded before the split. Mapping work is
+done against one half and recall is reported on the other, which the mapping work never sees. A figure from
+Route B may replace the headline, because the half it is measured on was not used to produce it.
+
+Route A is cheap and weak; Route B is expensive and strong. Either is acceptable. Choosing after seeing
+which gives the better number is not, so the route is declared in the commit that changes the mapping,
+before the recomputation runs.
+
+**What is not restricted.** Reducing the number of findings a rule produces is not a mapping change and
+needs no protocol here: it cannot convert a miss into a hit, and the comparator established the noise ratio
+as the one dimension where this scanner is measurably behind. Work there is unconstrained, and recall is
+recomputed afterwards to confirm it did not fall.
+
+**Fixed before the dump is read.** The two routes, the requirement to declare which one is used, the rule
+that Route A reports beside rather than instead, and the fact that a mapping change never retroactively
+amends the first run's published figure.

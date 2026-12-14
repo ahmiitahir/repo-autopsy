@@ -17,6 +17,7 @@ Needs network and git, plus whichever scanners are named on the command line. In
 and run it once on any folder first, so the rule pack is cached before the timed run.
 """
 import argparse
+import collections
 import csv
 import json
 import shutil
@@ -36,6 +37,32 @@ FIELDS = ["scanner", "ghsa_id", "cve_id", "ecosystem", "cwe", "cwe_label", "seve
           "in_scope_findings", "class_file_hit", "any_file_hit", "style"] + \
          ["class_line_hit_w%d" % w for w in WINDOWS] + \
          ["any_line_hit_w%d" % w for w in WINDOWS] + ["best", "note"]
+
+
+def finding_detail(findings, changed, cwe):
+    """Per-rule counts, and every in-scope finding with its distance to a changed line.
+
+    The counts answer "which rules produce the volume"; the in-scope list answers "which rules land
+    on the right line under the wrong class label". Neither question can be answered from the
+    results CSV, which keeps only totals, and the checkouts are deleted after each target.
+
+    Distances are computed exactly as score() computes them, so a record here and a hit there cannot
+    disagree.
+    """
+    scope = {p: ls for p, ls in (changed or {}).items() if Path(p).suffix in SCANNED_EXT}
+    cls = set(CLASS_RULES.get(cwe, []))
+    rule_counts = collections.Counter(f["rule"] for f in findings)
+    in_scope = []
+    for f in findings:
+        lines = scope.get(f["file"])
+        if lines is None:
+            continue
+        dist = min((abs(f["line"] - n) for n in lines), default=None) if f.get("line") else None
+        in_scope.append({"file": f["file"], "line": f.get("line") or 0, "rule": f["rule"],
+                         "declared_cwes": sorted(f.get("cwes", ())),
+                         "dist": dist,
+                         "class_match": bool(f["rule"] in cls or cwe in f.get("cwes", ()))})
+    return {"rule_counts": dict(rule_counts), "in_scope": in_scope}
 
 
 def out_path(scanner):
@@ -70,6 +97,10 @@ def main():
     ap.add_argument("--ecosystem", default="", help="restrict to pip or npm")
     ap.add_argument("--scan-timeout", type=int, default=900)
     ap.add_argument("--keep", action="store_true")
+    ap.add_argument("--dump-findings", action="store_true",
+                    help="also write findings_<scanner>.jsonl: per-rule counts and every "
+                         "in-scope finding with its distance. Needed to diagnose noise and "
+                         "mislabelling; the CSV keeps only totals.")
     args = ap.parse_args()
 
     names = [s.strip() for s in args.scanners.split(",") if s.strip()]
@@ -104,6 +135,8 @@ def main():
     work = Path(args.work)
     work.mkdir(parents=True, exist_ok=True)
     handles = {n: open_writer(n) for n in names}
+    dumps = {n: open(HERE / ("findings_%s.jsonl" % n), "a", encoding="utf-8")
+             for n in names} if args.dump_findings else {}
     meta = {}
     meta_path = HERE / "scanner_meta.json"
     if meta_path.exists():
@@ -155,6 +188,13 @@ def main():
                     meta.setdefault(n, m)
                     row.update(score(findings, changed, int(t["cwe"])))
                     row["status"] = "scored" if row["scope_files"] else "no_scannable_file_in_fix"
+                    if n in dumps:
+                        rec = {"ghsa_id": t["ghsa_id"], "scanner": n, "cwe": int(t["cwe"]),
+                               "ecosystem": t["ecosystem"], "package": t["package"],
+                               "total_findings": len(findings)}
+                        rec.update(finding_detail(findings, changed, int(t["cwe"])))
+                        dumps[n].write(json.dumps(rec) + "\n")
+                        dumps[n].flush()
                 except subprocess.TimeoutExpired:
                     row["status"] = "scan_timeout"
                 except Exception as e:
@@ -174,9 +214,13 @@ def main():
 
     for fh_out, _ in handles.values():
         fh_out.close()
+    for fh_d in dumps.values():
+        fh_d.close()
     meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     for n in names:
         print("-> %s" % out_path(n))
+        if n in dumps:
+            print("-> %s" % (HERE / ("findings_%s.jsonl" % n)))
     print("-> %s" % meta_path)
 
 
