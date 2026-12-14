@@ -1,0 +1,6 @@
+{
+  "semgrep": {
+    "version": "1.189.0",
+    "command": "semgrep scan --json --quiet --metrics=off --disable-version-check --no-git-ignore --timeout 30 --config p/security-audit ."
+  }
+}

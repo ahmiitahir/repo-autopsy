@@ -2,7 +2,7 @@
 
 A Claude Code skill and a local, read-only MCP server that help Claude write and check Python, TypeScript and JavaScript code. Most rules come from a matched study of 144 pairs of LLM-signal and human repositories; the others come from an experiment on how Claude describes an architecture, or are standard practice. Every rule says which.
 
-**Status: early, free, and measured.** Everything below comes from my own experiments and they are small. A preregistered experiment found no detectable effect of the skill. A second, on held-out tasks, found it removed one specific kind of mistake (server-side requests to a user-supplied URL) and that the server added nothing on top of the skill. Measured separately from those: the scanner reports very little on code it has never seen, and finds 7% of real published vulnerabilities in the classes it claims. Read "What the measurements show", "How noisy it is", "How much of what matters it finds" and "Known limits" before deciding whether this is useful to you. Every study, including the nulls, is indexed in `validation/RECORD.md`.
+**Status: early, free, and measured.** Everything below comes from my own experiments and they are small. A preregistered experiment found no detectable effect of the skill. A second, on held-out tasks, found it removed one specific kind of mistake (server-side requests to a user-supplied URL) and that the server added nothing on top of the skill. Measured separately from those: the scanner reports very little on code it has never seen, and finds 7% of real published vulnerabilities in the classes it claims, which is the same share Semgrep finds on the same repositories. Read "What the measurements show", "How noisy it is", "How much of what matters it finds" and "Known limits" before deciding whether this is useful to you. Every study, including the nulls, is indexed in `validation/RECORD.md`.
 
 ## What is in this repository
 
@@ -92,6 +92,10 @@ Measured after version 0.2.5, on code outside the study corpus. Eight well-known
 Measured against 258 published security advisories for pip and npm packages, each repository checked out at the commit **before** the fix and scanned. Preregistered in `validation/scanner-recall/`, scored once, with the full result in `validation/scanner-recall/analysis.md`.
 
 **18 of 247, or 7%.** A finding from a rule that claims that vulnerability class, on a file the fix touched, within ten lines of a line the fix changed. 17 of the 18 land on the exact changed line, so these are not an artifact of the window; every hit is listed in the analysis with its file and line so it can be checked.
+
+**Semgrep scores the same.** 7% means little on its own, so the same 246 repositories were scanned by Semgrep 1.189.0 (`p/security-audit`) and scored by the same function. It found **18 of 246**, against this scanner's 18 of 246: exact two-sided McNemar p = 1.00. Only 11 of the 25 vulnerabilities found by either tool were found by both, so running both finds 10.2%. Before the run the preregistration predicted Semgrep would do better, and said the gap would be widest on SSRF and path traversal; it found 0 of 23 SSRF and 0 of 24 path traversal. That prediction is recorded as refuted in `validation/scanner-recall/COMPARATOR_RESULTS.md`.
+
+Two things follow, and the second is not comfortable. Finding what actually gets fixed looks hard for this kind of tool rather than hard for this tool. But Semgrep reached the same recall with 8,569 findings against this scanner's 14,348, which is 476 findings per real hit against 797, so the noise is where this scanner is genuinely behind. The comparison also runs on the 12 vulnerability classes this scanner has rules for, which is its own home ground, and on Semgrep's free pack rather than the paid tier that adds cross-file taint analysis.
 
 What it is actually good at, by measurement rather than intention:
 

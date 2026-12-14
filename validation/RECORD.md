@@ -27,7 +27,7 @@ script was not retained, that is stated rather than hidden.
 | 12 | Precision study | 10–11 Dec | Scan unseen corpora at three server versions | 901,314 lines | 70 findings → 31 after narrowing six checks; none of the original 36 in corpus A actionable | `precision-study/` |
 | 13 | CARBON round 3 | 10–11 Dec | Independent assessment of the 0.2.4 scan pipeline | 10 checks | 3 defects, one a false negative that silenced real findings | `../mcp-server/.carbon/`, fixed in 0.2.5 |
 | 14 | Scanner recall study | 12–13 Dec | 258 real advisories, scanned at the pre-fix commit, preregistered | 247 in denominator | **18 of 247, 7%.** Amendment 1's hypothesis refuted | `scanner-recall/` |
-| 15 | Scanner comparator | designed 13 Dec, **not yet run** | Same 247 pre-fix repositories, other scanners, same scoring function, paired exact McNemar | 247 targets per scanner | Pending. Exists because 7% cannot be read without a comparator | `scanner-recall/` Addendum 2, `run_comparator.py`, `compare_recall.py` |
+| 15 | Scanner comparator | 14 Dec | Same pre-fix repositories, Semgrep 1.189.0, same scoring function, paired exact McNemar | 246 shared denominator | **18 of 246 each, p = 1.00.** Only 11 of 25 hits shared; union 10.2%. Addendum 2's prediction refuted. Semgrep quieter: 476 findings per hit against 797 | `scanner-recall/COMPARATOR_RESULTS.md` |
 | 16 | Blind task set | designed 13 Dec, **not yet run** | Tasks harvested from pre-2026 GitHub feature requests; safety checks labelled rule-covered or rule-uncovered before running | 16 tasks, 144 runs planned | Pending. Co-primary is the rule-uncovered effect | `blind-tasks/` |
 
 ## Companion repository
@@ -67,14 +67,19 @@ and eval injection is the only class with respectable recall at 8 of 22. The SSR
 release was built around, found one real SSRF in 24. Path traversal found none in 24. Python targets
 hit at 12%, npm at 2%.
 
-**Study 15, the comparator.** The recall study's 7% is the project's most quoted number and the least
-interpretable. Nothing in that study says whether a tool of this kind should find 7%, 30% or 2% of what
+**Study 15, the comparator. Result: level, and the prediction was wrong.** The recall study's 7% was the
+project's most quoted number and the least interpretable. Nothing in that study says whether a tool of this kind should find 7%, 30% or 2% of what
 gets fixed in the wild, and the three possibilities imply different next steps. The comparator runs other
 scanners over the identical checkouts, scored by the identical function, so the only difference between
 rows is the scanner. The mapping-free metric is primary there, because our rule-to-CWE table is hand-written
 while a comparator's comes from its own rule metadata; reporting the hand-mapped metric as primary in a
 between-tool comparison would be comparing our mapping with their metadata. The prediction is recorded in
-Addendum 2, including the outcome that would be flattering to us and why it would still be reported.
+Addendum 2, including the outcome that would be flattering to us and why it would still be reported. That
+is the outcome that occurred: Semgrep found 18 of 246 against this scanner's 18 of 246, p = 1.00, with only
+11 of the 25 hits shared. The prediction that Semgrep would do better, and would do best on SSRF and path
+traversal, is refuted; it found none of either. The honest qualifier is that this is Semgrep's free pack on
+the 12 classes this scanner has rules for, and that Semgrep reached the same recall with 40% fewer findings,
+which is the one dimension where this scanner is measurably worse.
 
 **Study 16, the blind task set.** Separates two objections that have been treated as one. Task provenance
 is fixable and is fixed: the tasks come from feature requests filed before the skill existed, by people who
